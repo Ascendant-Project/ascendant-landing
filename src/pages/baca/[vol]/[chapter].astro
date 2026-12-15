@@ -1,0 +1,229 @@
+---
+// Halaman pembaca satu bab. Isi dari src/content/bab/<vol>/<bab>.md, judul dari src/data/volumes.ts.
+// Prinsip: gaya sama dengan menu (warna, huruf, tombol, spektrum, suara), tapi latar tenang
+// dan tipografi diutamakan supaya nyaman dibaca lama.
+import { getEntry, render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { SITE } from '../../../config';
+import { getToc, chapterLabelKey, type TocChapter } from '../../../data/toc';
+import { t, type StringKey } from '../../../i18n/strings';
+
+export async function getStaticPaths() {
+  const { volumes, published } = await getToc();
+  const all = volumes.flatMap((v) => v.chapters);
+  return published.map((c, i) => {
+    const nextInToc = all[all.findIndex((x) => x.id === c.id) + 1];
+    return {
+      params: { vol: c.volume.slug, chapter: c.slug },
+      props: {
+        chapter: c,
+        prev: published[i - 1],
+        next: published[i + 1],
+        nextSoon: !!nextInToc && !nextInToc.href, // bab berikutnya sudah ada di daftar isi, tapi belum terbit
+      },
+    };
+  });
+}
+
+interface Props {
+  chapter: TocChapter;
+  prev?: TocChapter;
+  next?: TocChapter;
+  nextSoon: boolean;
+}
+const { chapter, prev, next, nextSoon } = Astro.props;
+const entry = await getEntry('bab', chapter.id);
+if (!entry) throw new Error(`Bab tidak ditemukan: ${chapter.id}`);
+const { Content } = await render(entry);
+
+const num = (c: TocChapter) => (c.no != null ? ` ${c.no}` : '');
+const label = (c: TocChapter) => `${t(chapterLabelKey(c))}${num(c)}`;
+
+type Opt = { value: string; label: StringKey };
+const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
+  {
+    key: 'size',
+    label: 'reader.fontSize',
+    options: [
+      { value: 's', label: 'reader.size.s' },
+      { value: 'm', label: 'reader.size.m' },
+      { value: 'l', label: 'reader.size.l' },
+      { value: 'xl', label: 'reader.size.xl' },
+    ],
+  },
+  {
+    key: 'font',
+    label: 'reader.font',
+    options: [
+      { value: 'garamond', label: 'reader.font.garamond' },
+      { value: 'georgia', label: 'reader.font.georgia' },
+      { value: 'sans', label: 'reader.font.sans' },
+    ],
+  },
+  {
+    key: 'lh',
+    label: 'reader.lineHeight',
+    options: [
+      { value: 'tight', label: 'reader.lh.tight' },
+      { value: 'normal', label: 'reader.lh.normal' },
+      { value: 'loose', label: 'reader.lh.loose' },
+    ],
+  },
+  {
+    key: 'width',
+    label: 'reader.width',
+    options: [
+      { value: 'narrow', label: 'reader.width.narrow' },
+      { value: 'normal', label: 'reader.width.normal' },
+      { value: 'wide', label: 'reader.width.wide' },
+    ],
+  },
+];
+---
+
+<BaseLayout title={`${label(chapter)} · ${chapter.title} — ${SITE.title}`}>
+  <!-- Terapkan pengaturan baca sebelum teks tampil, supaya ukuran huruf tidak "melompat". -->
+  <script is:inline>
+    try {
+      var p = JSON.parse(localStorage.getItem('ascendant:reader') || '{}');
+      var d = document.documentElement.dataset;
+      d.readerSize = p.size || 'm';
+      d.readerFont = p.font || 'garamond';
+      d.readerLh = p.lh || 'normal';
+      d.readerWidth = p.width || 'normal';
+    } catch (e) {}
+  </script>
+
+  <div class="reader" data-reader data-chapter-id={chapter.id} data-state="menu">
+    <div class="reader-bg" aria-hidden="true"></div>
+    <div class="reader-progress" aria-hidden="true"><span data-reader-progress></span></div>
+
+    <header class="reader-bar" data-reader-bar>
+      <a class="page-back reader-back" href="/baca" data-reader-toc>
+        <span aria-hidden="true">‹</span> <span data-i18n="reader.toc">{t('reader.toc')}</span>
+      </a>
+      <p class="reader-bar-title" aria-hidden="true">
+        <span data-i18n="read.volume">{t('read.volume')}</span> {chapter.volume.numeral}{' · '}<span data-i18n={chapterLabelKey(chapter)}>{t(chapterLabelKey(chapter))}</span>{num(chapter)}
+      </p>
+      <div class="reader-bar-actions">
+        <button
+          type="button"
+          class="reader-icon"
+          data-reader-settings-open
+          aria-haspopup="dialog"
+          aria-label={t('reader.settings')}
+          data-i18n-aria-label="reader.settings"
+        >
+          <span class="reader-aa" aria-hidden="true">A<small>a</small></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="reader-main">
+      <article class="reader-article">
+        <header class="chapter-head">
+          <p class="chapter-kicker">
+            <span data-i18n="read.volume">{t('read.volume')}</span> {chapter.volume.numeral} — {chapter.volume.title}
+          </p>
+          <p class="chapter-label">
+            <span data-i18n={chapterLabelKey(chapter)}>{t(chapterLabelKey(chapter))}</span>{num(chapter)}
+          </p>
+          <h1 class="chapter-heading">{chapter.title}</h1>
+          <div class="title-rule" aria-hidden="true"></div>
+        </header>
+
+        <div class="prose-novel">
+          <Content />
+        </div>
+      </article>
+
+      <footer class="chapter-end">
+        <div class="end-mark" aria-hidden="true"></div>
+
+        <div class="chapter-nav-wrap" data-stage data-state="idle" data-end-nav-wrap>
+          <nav class="chapter-nav" data-end-nav aria-label={t('reader.toc')} data-i18n-aria-label="reader.toc">
+            <canvas class="menu-wave" data-menu-wave aria-hidden="true"></canvas>
+            <ul role="menu" class="menu-list">
+              {
+                next && (
+                  <li role="none">
+                    <a role="menuitem" class="menu-item chapter-item" href={next.href} data-nav="next" data-active="true" tabindex="0"
+                      aria-label={`${t('reader.next')}: ${label(next)} ${next.title}`}>
+                      <span class="chapter-no">
+                        <span data-i18n={chapterLabelKey(next)}>{t(chapterLabelKey(next))}</span>{num(next)}
+                      </span>
+                      <span class="chapter-title">{next.title}</span>
+                      <span class="nav-arrow" aria-hidden="true">›</span>
+                    </a>
+                  </li>
+                )
+              }
+              {
+                prev && (
+                  <li role="none">
+                    <a role="menuitem" class="menu-item chapter-item" href={prev.href} data-nav="prev" data-active={next ? 'false' : 'true'} tabindex={next ? -1 : 0}
+                      aria-label={`${t('reader.prev')}: ${label(prev)} ${prev.title}`}>
+                      <span class="nav-arrow" aria-hidden="true">‹</span>
+                      <span class="chapter-no">
+                        <span data-i18n={chapterLabelKey(prev)}>{t(chapterLabelKey(prev))}</span>{num(prev)}
+                      </span>
+                      <span class="chapter-title">{prev.title}</span>
+                    </a>
+                  </li>
+                )
+              }
+              <li role="none">
+                <a role="menuitem" class="menu-item chapter-item" href="/baca" data-nav="toc"
+                  data-active={next || prev ? 'false' : 'true'} tabindex={next || prev ? -1 : 0}>
+                  <span data-i18n="reader.toc">{t('reader.toc')}</span>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+
+        {nextSoon && !next && <p class="read-status" data-i18n="reader.nextSoon">{t('reader.nextSoon')}</p>}
+
+        <div class="control-hints reader-hints" aria-hidden="true">
+          <span><span class="key">←→</span><span data-i18n="hint.chapter">{t('hint.chapter')}</span></span>
+          <span><span class="key">Esc</span><span data-i18n="reader.toc">{t('reader.toc')}</span></span>
+        </div>
+      </footer>
+    </main>
+
+    <dialog class="panel panel--reader" data-reader-settings aria-labelledby="reader-settings-title">
+      <div class="panel-inner">
+        <h2 id="reader-settings-title" class="panel-title" data-i18n="reader.settings">{t('reader.settings')}</h2>
+        <div class="panel-rule" aria-hidden="true"></div>
+        <div class="settings-fields">
+          {
+            prefs.map((p) => (
+              <div class="setting-row">
+                <label for={`reader-${p.key}`} data-i18n={p.label}>{t(p.label)}</label>
+                <select id={`reader-${p.key}`} class="setting-select" data-reader-pref={p.key}>
+                  {p.options.map((o) => (
+                    <option value={o.value} data-i18n={o.label}>{t(o.label)}</option>
+                  ))}
+                </select>
+              </div>
+            ))
+          }
+        </div>
+        <button type="button" class="panel-back" data-panel-close>
+          <span aria-hidden="true">‹</span> <span data-i18n="back">{t('back')}</span>
+        </button>
+      </div>
+    </dialog>
+
+    <div class="veil" aria-hidden="true"></div>
+  </div>
+
+  <script>
+    import { initReader } from '../../../scripts/reader';
+    import { onPage } from '../../../scripts/page';
+    onPage(() => {
+      const root = document.querySelector<HTMLElement>('[data-reader]');
+      if (root) initReader(root);
+    });
+  </script>
+</BaseLayout>

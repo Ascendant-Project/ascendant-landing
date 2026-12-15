@@ -1,0 +1,185 @@
+---
+/**
+ * Pemandangan latar: papan catur perspektif (bawah layar → horizon), lima Raja
+ * raksasa di kejauhan bersiluet di depan pita cahaya horizon putih kebiruan,
+ * dan black hole tepat di tengah horizon. Semua digambar sendiri dengan SVG.
+ *
+ * Koordinat: viewBox 1600×600, y=0 = garis horizon, y=600 = bawah layar.
+ * Papan memakai proyeksi kamera sederhana: layarX = CX + F·X/Z, layarY = F·H/Z.
+ */
+const VW = 1600, VH = 600, CX = VW / 2;
+const F = 600, H = 1;
+const proj = (x: number, z: number) => [CX + (F * x) / z, (F * H) / z] as const;
+const pt = ([x, y]: readonly [number, number]) => `${x.toFixed(1)},${y.toFixed(1)}`;
+
+/* ---------- Papan: lantai catur yang membentang sampai horizon ---------- */
+const SQ = 1.1; // ukuran satu kotak (satuan dunia)
+const Z0 = 1, ZMAX = 22; // dari bawah layar sampai hampir menyentuh horizon
+const XLIM = 2000; // setengah lebar area yang digambar (satuan viewBox), cukup untuk layar ultra-lebar
+let darkCells = '';
+for (let r = 0, za = Z0; za < ZMAX; r++, za += SQ) {
+  const zb = za + SQ;
+  const cMax = Math.ceil((XLIM * zb) / F / SQ) + 1;
+  for (let c = -cMax; c <= cMax; c++) {
+    if ((r + c) % 2 !== 0) continue; // hanya kotak gelap; kotak terang = warna dasar lantai
+    const xa = c * SQ - SQ / 2, xb = xa + SQ; // satu kotak tepat di tengah (X=0)
+    const q = [proj(xa, za), proj(xb, za), proj(xb, zb), proj(xa, zb)];
+    darkCells += `M${q.map(pt).join('L')}Z`;
+  }
+}
+const floorTop = (F * H) / ZMAX;
+
+/* ---------- Black hole di tengah horizon ---------- */
+const BH_R = 200; // jari-jari bayangan hitam (satuan viewBox)
+
+/* ---------- Raja raksasa di kejauhan ----------
+ * Formasi V terbalik: tengah paling dekat/besar, pasangan berikutnya makin kecil & jauh.
+ * x = posisi tengah, base = y alas (sedikit di bawah horizon), h = tinggi (satuan viewBox).
+ * Yang lebih jauh diberi warna sedikit lebih terang (tertutup kabut).
+ */
+const KING_BOX_H = 260; // tinggi path asli (lebar ±100)
+const kings = [
+  { cls: 'king--outer king--left', x: CX - 440, base: 6, h: 260, fill: '#0c0e13' },
+  { cls: 'king--outer king--right', x: CX + 440, base: 6, h: 260, fill: '#0c0e13' },
+  { cls: 'king--side king--left', x: CX - 240, base: 12, h: 320, fill: '#08090d' },
+  { cls: 'king--side king--right', x: CX + 240, base: 12, h: 320, fill: '#08090d' },
+  { cls: 'king--center', x: CX, base: 20, h: 380, fill: '#040508' }, // terakhir = paling depan
+].map((k) => {
+  const s = k.h / KING_BOX_H;
+  return { ...k, transform: `translate(${(k.x - 50 * s).toFixed(1)} ${(k.base - k.h).toFixed(1)}) scale(${s.toFixed(4)})` };
+});
+
+// Siluet Raja (digambar sendiri), kotak ±100×260, alas di y=260.
+const KING_PATH = [
+  'M50 0H54C56 0 57 2 57 4L60 6L60 11L68 11C70 11 70 12 70 14L70 25C70 27 70 28 68 28L60 28',
+  'L58 31L56 34L56 38L59 40L57 43C62 45 74 44 82 45C86 46 87 50 85 54C80 64 74 74 71 82',
+  'L73 84C75 86 75 89 72 90L71 92L74 94C76 96 76 99 73 100L72 101C82 101 90 103 90 107',
+  'C90 113 80 116 66 117C66 150 67 180 74 196L78 198C80 199 80 203 78 205C84 220 92 232 96 240',
+  'C98 242 98 246 96 248C98 250 99 254 99 257L98 260H2L1 257C1 254 2 250 4 248',
+  'C2 246 2 242 4 240C8 232 16 220 22 205C20 203 20 199 22 198L26 196C33 180 34 150 34 117',
+  'C20 116 10 113 10 107C10 103 18 101 28 101L27 100C24 99 24 96 26 94L29 92L28 90',
+  'C25 89 25 86 27 84L29 82C26 74 20 64 15 54C13 50 14 46 18 45C26 44 38 45 43 43',
+  'L41 40L44 38L44 34L42 31L40 28L32 28C30 28 30 27 30 25L30 14C30 12 30 11 32 11L40 11',
+  'L40 6L43 4C43 2 44 0 46 0Z',
+].join('');
+---
+
+<div class="scene" aria-hidden="true">
+  <!-- versi 3D (WebGL). SVG di bawah menjadi cadangan bila WebGL tidak tersedia. -->
+  <canvas class="scene-canvas" data-scene3d></canvas>
+  <svg class="scene-svg" viewBox={`0 0 ${VW} ${VH}`} preserveAspectRatio="xMidYMin meet" overflow="visible">
+    <defs>
+      <!-- pita cahaya horizon: putih kebiruan -->
+      <radialGradient id="horizon-haze" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#8FC9E8" stop-opacity="0.22" />
+        <stop offset="0.5" stop-color="#8FC9E8" stop-opacity="0.07" />
+        <stop offset="1" stop-color="#8FC9E8" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="horizon-band" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#EAF6FF" stop-opacity="0.55" />
+        <stop offset="0.4" stop-color="#BFE3F5" stop-opacity="0.2" />
+        <stop offset="1" stop-color="#8FC9E8" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="horizon-core" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.9" />
+        <stop offset="0.6" stop-color="#DDF1FC" stop-opacity="0.35" />
+        <stop offset="1" stop-color="#DDF1FC" stop-opacity="0" />
+      </radialGradient>
+
+      <!-- black hole -->
+      <radialGradient id="bh-halo" gradientUnits="userSpaceOnUse" cx={CX} cy="0" r={BH_R * 2.4}>
+        <stop offset="0.38" stop-color="#8FC9E8" stop-opacity="0" />
+        <stop offset="0.44" stop-color="#BFE3F5" stop-opacity="0.16" />
+        <stop offset="0.6" stop-color="#8FC9E8" stop-opacity="0.05" />
+        <stop offset="1" stop-color="#8FC9E8" stop-opacity="0" />
+      </radialGradient>
+      <!-- busur piringan yang "terlipat" gravitasi: paling terang di atas -->
+      <linearGradient id="bh-lens" gradientUnits="userSpaceOnUse" x1="0" y1={-BH_R * 1.3} x2="0" y2={BH_R * 1.3}>
+        <stop offset="0" stop-color="#F2FAFF" stop-opacity="0.85" />
+        <stop offset="0.35" stop-color="#BFE3F5" stop-opacity="0.35" />
+        <stop offset="0.5" stop-color="#8FC9E8" stop-opacity="0.08" />
+        <stop offset="0.7" stop-color="#BFE3F5" stop-opacity="0.3" />
+        <stop offset="1" stop-color="#F2FAFF" stop-opacity="0.5" />
+      </linearGradient>
+      <radialGradient id="bh-disk" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95" />
+        <stop offset="0.25" stop-color="#DDF1FC" stop-opacity="0.6" />
+        <stop offset="0.6" stop-color="#8FC9E8" stop-opacity="0.18" />
+        <stop offset="1" stop-color="#8FC9E8" stop-opacity="0" />
+      </radialGradient>
+      <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="6" />
+      </filter>
+      <filter id="softer" x="-30%" y="-30%" width="160%" height="160%">
+        <feGaussianBlur stdDeviation="1.6" />
+      </filter>
+
+      <linearGradient id="board-fade" gradientUnits="userSpaceOnUse" x1="0" y1={floorTop} x2="0" y2="600">
+        <stop offset="0" stop-color="#fff" stop-opacity="0" />
+        <stop offset="0.25" stop-color="#fff" stop-opacity="0.7" />
+        <stop offset="1" stop-color="#fff" stop-opacity="0.4" />
+      </linearGradient>
+      <mask id="board-mask" maskUnits="userSpaceOnUse" x="-2000" y="0" width="5600" height="700">
+        <rect x="-2000" y="0" width="5600" height="700" fill="url(#board-fade)" />
+      </mask>
+      <!-- pantulan cahaya horizon di permukaan papan -->
+      <radialGradient id="board-glow" cx="0.5" cy="0" r="0.5">
+        <stop offset="0" stop-color="#BFE3F5" stop-opacity="0.16" />
+        <stop offset="1" stop-color="#8FC9E8" stop-opacity="0" />
+      </radialGradient>
+      <!-- kabut tipis di kaki para Raja agar terasa jauh -->
+      <linearGradient id="foot-mist" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#8FC9E8" stop-opacity="0" />
+        <stop offset="1" stop-color="#8FC9E8" stop-opacity="0.07" />
+      </linearGradient>
+
+      <!-- black hole terbenam separuh di balik horizon -->
+      <clipPath id="above-horizon">
+        <rect x="-2000" y="-2000" width="5600" height="2004" />
+      </clipPath>
+
+      <path id="king" d={KING_PATH} />
+    </defs>
+
+    <g class="blackhole">
+      <g clip-path="url(#above-horizon)">
+      <circle cx={CX} cy="0" r={BH_R * 2.4} fill="url(#bh-halo)" />
+      <!-- busur cahaya di sekeliling bayangan -->
+      <ellipse cx={CX} cy="0" rx={BH_R * 1.16} ry={BH_R * 1.2} fill="none" stroke="url(#bh-lens)"
+        stroke-width={BH_R * 0.14} filter="url(#soft)" />
+      <ellipse cx={CX} cy="0" rx={BH_R * 1.08} ry={BH_R * 1.1} fill="none" stroke="url(#bh-lens)"
+        stroke-width="5" filter="url(#softer)" />
+      <!-- bayangan (event horizon) -->
+      <circle cx={CX} cy="0" r={BH_R} fill="#000" />
+      <!-- cincin foton -->
+      <circle cx={CX} cy="0" r={BH_R * 1.015} fill="none" stroke="#EAF6FF" stroke-opacity="0.75" stroke-width="1.5" />
+      </g>
+      <!-- piringan akresi yang melintang di depan -->
+      <ellipse class="bh-disk" cx={CX} cy={BH_R * 0.04} rx={BH_R * 3.2} ry={BH_R * 0.13} fill="url(#bh-disk)" />
+      <ellipse cx={CX} cy={BH_R * 0.04} rx={BH_R * 2.2} ry="2.2" fill="#FFFFFF" fill-opacity="0.85" filter="url(#softer)" />
+    </g>
+
+    <g class="horizon-glow">
+      <ellipse cx={CX} cy="0" rx="1700" ry="150" fill="url(#horizon-haze)" />
+      <ellipse cx={CX} cy="2" rx="1150" ry="34" fill="url(#horizon-band)" />
+      <ellipse cx={CX} cy="2" rx="760" ry="4" fill="url(#horizon-core)" />
+    </g>
+
+    <g class="kings">
+      {
+        kings.map((k) => (
+          <g class={`king ${k.cls}`}>
+            <use href="#king" transform={k.transform} fill={k.fill} />
+          </g>
+        ))
+      }
+      <rect x="-2000" y="-120" width="5600" height="140" fill="url(#foot-mist)" />
+    </g>
+
+    <g class="board" mask="url(#board-mask)">
+      <rect x={CX - XLIM} y={floorTop} width={XLIM * 2} height={VH - floorTop + 200} fill="#1a1c26" />
+      <path d={darkCells} fill="#0b0c10" />
+      <ellipse cx={CX} cy="0" rx="1000" ry="170" fill="url(#board-glow)" />
+    </g>
+  </svg>
+</div>

@@ -1,0 +1,81 @@
+---
+// Panel Pengaturan (overlay). Dibuka dari menu utama; Esc / "Kembali" menutup.
+import { t, type StringKey } from '../i18n/strings';
+
+const fields: { slot: 'main' | 'button'; label: StringKey }[] = [
+  { slot: 'main', label: 'settings.spectrumMain' },
+  { slot: 'button', label: 'settings.spectrumButton' },
+];
+const options: { value: string; label: StringKey }[] = [
+  { value: 'wave', label: 'style.wave' },
+  { value: 'bars', label: 'style.bars' },
+  { value: 'off', label: 'style.off' },
+];
+---
+
+<dialog class="panel" data-panel="pengaturan" aria-labelledby="settings-title">
+  <div class="panel-inner">
+  <h2 id="settings-title" class="panel-title" data-i18n="settings.title">{t('settings.title')}</h2>
+  <div class="panel-rule" aria-hidden="true"></div>
+
+  <div class="settings-fields">
+    {
+      fields.map((f) => (
+        <div class="setting-row">
+          <label for={`spectrum-${f.slot}`} data-i18n={f.label}>
+            {t(f.label)}
+          </label>
+          <select id={`spectrum-${f.slot}`} class="setting-select" data-spectrum-slot={f.slot}>
+            {options.map((o) => (
+              <option value={o.value} data-i18n={o.label}>
+                {t(o.label)}
+              </option>
+            ))}
+          </select>
+        </div>
+      ))
+    }
+  </div>
+
+  <button type="button" class="panel-back" data-panel-close>
+    <span aria-hidden="true">‹</span> <span data-i18n="back">{t('back')}</span>
+  </button>
+  </div>
+</dialog>
+
+<script>
+  import { getSpectrumStyle, setSpectrumStyle, type SpectrumSlot, type SpectrumStyle } from '../scripts/spectrum-settings';
+  import { playSound } from '../scripts/sound';
+  import { onPage, pageSignal } from '../scripts/page';
+
+  onPage(() => {
+  const dialog = document.querySelector<HTMLDialogElement>('[data-panel="pengaturan"]');
+  if (dialog) {
+    const selects = dialog.querySelectorAll<HTMLSelectElement>('[data-spectrum-slot]');
+    selects.forEach((sel) => {
+      const slot = sel.dataset.spectrumSlot as SpectrumSlot;
+      sel.value = getSpectrumStyle(slot);
+      sel.addEventListener('change', () => {
+        setSpectrumStyle(slot, sel.value as SpectrumStyle);
+        playSound('move');
+      });
+    });
+
+    document.addEventListener('ascendant:open-panel', (e) => {
+      if ((e as CustomEvent<{ panel: string }>).detail.panel !== 'pengaturan' || dialog.open) return;
+      selects.forEach((sel) => (sel.value = getSpectrumStyle(sel.dataset.spectrumSlot as SpectrumSlot)));
+      dialog.showModal(); // fokus otomatis ke kontrol pertama; latar jadi tidak bisa diakses
+    }, { signal: pageSignal() });
+
+    dialog.querySelector('[data-panel-close]')?.addEventListener('click', () => dialog.close());
+    // klik di luar kotak panel (area gelap) juga menutup
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      playSound('back');
+      document.dispatchEvent(new CustomEvent('ascendant:panel-closed', { detail: { panel: 'pengaturan' } }));
+    });
+  }
+  });
+</script>

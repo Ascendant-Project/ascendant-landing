@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="190 60 1156 900" role="img" aria-label="Ascendant">
+  <!--
+    Logo "Ascendant": gerhana bermahkota + pedang + tulisan.
+    Teks memakai font halaman (Optimus Princeps / Cinzel), jadi logo ini sebaiknya dipasang
+    inline (lewat import komponen Astro), bukan lewat <img>.
+  -->
+  <defs>
+    <linearGradient id="asc-gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3d18a" />
+      <stop offset="0.55" stop-color="#dcaa58" />
+      <stop offset="1" stop-color="#b98832" />
+    </linearGradient>
+    <!-- cincin: emas di atas, biru es di bawah -->
+    <linearGradient id="asc-ring" gradientUnits="userSpaceOnUse" x1="0" y1="292" x2="0" y2="628">
+      <stop offset="0" stop-color="#f0c674" />
+      <stop offset="0.42" stop-color="#dcaa58" />
+      <stop offset="0.62" stop-color="#9fd0ea" />
+      <stop offset="1" stop-color="#8fc9e8" stop-opacity="0.85" />
+    </linearGradient>
+    <filter id="asc-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur" />
+      <feColorMatrix in="blur" type="matrix"
+        values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 0.75 0" result="soft" />
+      <feMerge>
+        <feMergeNode in="soft" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="asc-text-glow" x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5" result="b" />
+      <feFlood flood-color="#e0b060" flood-opacity="0.28" />
+      <feComposite in2="b" operator="in" result="g" />
+      <feMerge>
+        <feMergeNode in="g" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <!-- bulan sabit: lingkaran dikurangi lingkaran yang sedikit digeser -->
+    <mask id="asc-cres-l" maskUnits="userSpaceOnUse" x="0" y="0" width="1536" height="1024">
+      <circle cx="768" cy="460" r="171" fill="#fff" />
+      <circle cx="777" cy="451" r="169" fill="#000" />
+    </mask>
+    <mask id="asc-cres-r" maskUnits="userSpaceOnUse" x="0" y="0" width="1536" height="1024">
+      <circle cx="768" cy="460" r="171" fill="#fff" />
+      <circle cx="760" cy="452" r="169" fill="#000" />
+    </mask>
+  </defs>
+
+  <!-- ===== Lambang ===== -->
+  <g class="asc-emblem" filter="url(#asc-glow)">
+    <!-- cincin gerhana -->
+    <circle cx="768" cy="460" r="168" fill="none" stroke="url(#asc-ring)" stroke-width="4.5" />
+    <rect x="590" y="282" width="356" height="356" fill="url(#asc-ring)" mask="url(#asc-cres-l)" />
+    <rect x="590" y="282" width="356" height="356" fill="url(#asc-ring)" mask="url(#asc-cres-r)" />
+
+    <g fill="url(#asc-gold)">
+      <!-- bintang di puncak -->
+      <path d="M768 70 Q770.6 122 802 125 Q770.6 128 768 172 Q765.4 128 734 125 Q765.4 122 768 70 Z" />
+      <!-- bilah pedang -->
+      <path d="M766.2 160 L769.8 160 L770.2 640 L774 655 L768 692 L762 655 L765.8 640 Z" />
+
+      <!-- mahkota -->
+      <path d="M700 306
+               C694 276 686 250 668 226
+               C692 240 708 258 718 272
+               L726 248 L742 268 L752 238 L764 262 L772 262 L784 238 L794 268 L810 248 L818 272
+               C828 258 844 240 868 226
+               C850 250 842 276 836 306
+               Q768 286 700 306 Z" />
+      <circle cx="726" cy="243" r="6" />
+      <circle cx="752" cy="233" r="6" />
+      <circle cx="784" cy="233" r="6" />
+      <circle cx="810" cy="243" r="6" />
+
+      <!-- serpihan mahkota yang terlepas -->
+      <path transform="translate(872 266) rotate(35) scale(11)" d="M0 -1 L0.45 0.15 L0 1 L-0.3 0 Z" />
+      <path transform="translate(888 230) rotate(55) scale(9)"  d="M0 -1 L0.45 0.15 L0 1 L-0.3 0 Z" />
+      <path transform="translate(902 206) rotate(20) scale(7)"  d="M0 -1 L0.45 0.15 L0 1 L-0.3 0 Z" />
+      <path transform="translate(880 178) rotate(60) scale(6)"  d="M0 -1 L0.45 0.15 L0 1 L-0.3 0 Z" />
+      <path transform="translate(904 160) rotate(40) scale(5)"  d="M0 -1 L0.45 0.15 L0 1 L-0.3 0 Z" />
+      <path transform="translate(908 118) rotate(30) scale(5)"  d="M0 -1 L0.45 0.15 L0 1 L-0.3 0 Z" />
+    </g>
+  </g>
+
+  <!-- ===== Tulisan ===== -->
+  <text class="asc-word" x="768" y="790" text-anchor="middle" textLength="1100" lengthAdjust="spacing"
+    font-family="'Optimus Princeps', Cinzel, 'Trajan Pro', 'Times New Roman', serif"
+    font-size="132" font-weight="500" fill="url(#asc-gold)" filter="url(#asc-text-glow)">ASCENDANT</text>
+
+  <!-- ===== Garis hias + bintang bawah ===== -->
+  <g class="asc-rule" fill="url(#asc-gold)" filter="url(#asc-glow)">
+    <path d="M395 822 L712 818.5 L726 822 L712 825.5 Z" />
+    <path d="M1141 822 L824 818.5 L810 822 L824 825.5 Z" />
+    <path d="M768 790 Q770.8 819 794 822 Q770.8 825 768 944 Q765.2 825 742 822 Q765.2 819 768 790 Z" />
+  </g>
+</svg>

@@ -1,0 +1,62 @@
+---
+import { SITE } from '../config';
+import { t, type StringKey } from '../i18n/strings';
+
+const items: { key: StringKey; action: string; href?: string }[] = [
+  { key: 'menu.read', action: 'read', href: SITE.readUrl },
+  { key: 'menu.world', action: 'dunia' },
+  { key: 'menu.characters', action: 'tokoh' },
+  { key: 'menu.author', action: 'penulis' },
+  { key: 'menu.settings', action: 'pengaturan' },
+];
+---
+
+<nav class="main-menu" data-menu inert>
+  <!-- indikator item aktif berbentuk spektrum audio (dekoratif) -->
+  <canvas class="menu-wave" data-menu-wave aria-hidden="true"></canvas>
+  <ul role="menu" class="menu-list" aria-label={t('menuLabel')} data-i18n-aria-label="menuLabel">
+    {
+      items.map((item, i) => (
+        <li role="none">
+          {item.href ? (
+            <a
+              role="menuitem"
+              class="menu-item"
+              href={item.href}
+              data-action={item.action}
+              data-label-key={item.key}
+              data-active={i === 0 ? 'true' : 'false'}
+              tabindex={i === 0 ? 0 : -1}
+            >
+              <span data-i18n={item.key}>{t(item.key)}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              role="menuitem"
+              class="menu-item"
+              aria-haspopup="dialog"
+              data-action={item.action}
+              data-label-key={item.key}
+              data-active="false"
+              tabindex="-1"
+            >
+              <span data-i18n={item.key}>{t(item.key)}</span>
+            </button>
+          )}
+        </li>
+      ))
+    }
+  </ul>
+  <p data-status aria-live="polite" class="mt-4 min-h-6 text-center text-base italic text-ash"></p>
+</nav>
+
+<script>
+  import { startMenuWave } from '../scripts/menu-wave';
+  import { onPage } from '../scripts/page';
+  onPage(() => {
+    const menu = document.querySelector<HTMLElement>('[data-menu]');
+    const wave = menu?.querySelector<HTMLCanvasElement>('[data-menu-wave]');
+    if (menu && wave) startMenuWave(menu, wave);
+  });
+</script>

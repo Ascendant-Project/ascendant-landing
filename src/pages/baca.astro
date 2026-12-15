@@ -1,0 +1,121 @@
+---
+// Halaman "Mulai Membaca": pilih volume (← →) lalu bab (↑ ↓). Satu layar penuh,
+// memakai latar, gaya tombol, dan indikator spektrum yang sama dengan menu utama.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Background from '../components/Background.astro';
+import { SITE } from '../config';
+import { getToc, chapterLabelKey as labelKey } from '../data/toc';
+import { t } from '../i18n/strings';
+
+const { volumes: VOLUMES } = await getToc();
+---
+
+<BaseLayout title={`${t('read.pageTitle')} — ${SITE.title}`}>
+  <main class="stage read-stage" data-read data-state="menu">
+    <Background />
+
+    <a class="page-back" href="/#menu" data-read-back>
+      <span aria-hidden="true">‹</span> <span data-i18n="back">{t('back')}</span>
+    </a>
+
+    <div class="read-layout">
+      <header class="read-header">
+        <p class="game-title game-title--small" data-text="Ascendant" aria-hidden="true">Ascendant</p>
+        <div class="title-rule" aria-hidden="true"></div>
+        <h1 class="sr-only" data-i18n="read.pageTitle">{t('read.pageTitle')}</h1>
+      </header>
+
+      <div class="volume-switch">
+        <button type="button" class="volume-arrow" data-vol-step="-1" aria-label={t('read.prevVolume')} data-i18n-aria-label="read.prevVolume">‹</button>
+        <div class="volume-heads" aria-live="polite">
+          {
+            VOLUMES.map((v, i) => (
+              <div class="volume-head" data-vol-head={i} hidden={i !== 0}>
+                <h2 class="volume-title">
+                  <span data-i18n="read.volume">{t('read.volume')}</span> {v.numeral}
+                </h2>
+                <p class="volume-name">{v.title}</p>
+              </div>
+            ))
+          }
+        </div>
+        <button type="button" class="volume-arrow" data-vol-step="1" aria-label={t('read.nextVolume')} data-i18n-aria-label="read.nextVolume">›</button>
+      </div>
+
+      {VOLUMES.length > 1 && (
+        <div class="volume-dots" aria-hidden="true">
+          {VOLUMES.map((_, i) => <span class="volume-dot" data-vol-dot={i} data-active={String(i === 0)}></span>)}
+        </div>
+      )}
+
+      <nav class="chapter-scroll" data-chapters aria-label={t('read.chapterList')} data-i18n-aria-label="read.chapterList">
+        <canvas class="menu-wave" data-menu-wave aria-hidden="true"></canvas>
+        {
+          VOLUMES.map((v, vi) => (
+            <ul role="menu" class="menu-list chapter-list" data-vol-list={vi} hidden={vi !== 0}>
+              {v.chapters.map((c) => (
+                <li role="none">
+                  {c.href ? (
+                    <a role="menuitem" class="menu-item chapter-item" href={c.href} data-chapter-id={c.id} data-active="false" tabindex="-1">
+                      <span class="chapter-no">
+                        <span data-i18n={labelKey(c)}>{t(labelKey(c))}</span>{c.no != null && ` ${c.no}`}
+                      </span>
+                      <span class="chapter-title">{c.title}</span>
+                    </a>
+                  ) : (
+                    <button type="button" role="menuitem" class="menu-item chapter-item" data-soon data-active="false" tabindex="-1">
+                      <span class="chapter-no">
+                        <span data-i18n={labelKey(c)}>{t(labelKey(c))}</span>{c.no != null && ` ${c.no}`}
+                      </span>
+                      <span class="chapter-title">{c.title}</span>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ))
+        }
+      </nav>
+
+      <p data-status aria-live="polite" class="read-status"></p>
+    </div>
+
+    <div class="control-hints" aria-hidden="true">
+      {VOLUMES.length > 1 && <span><span class="key">←→</span><span data-i18n="hint.volume">{t('hint.volume')}</span></span>}
+      <span><span class="key">↑↓</span><span data-i18n="hint.select">{t('hint.select')}</span></span>
+      <span><span class="key">Enter</span><span data-i18n="hint.confirm">{t('hint.confirm')}</span></span>
+      <span><span class="key">Esc</span><span data-i18n="hint.back">{t('hint.back')}</span></span>
+    </div>
+
+    <button
+      type="button"
+      class="music-toggle"
+      data-music-toggle
+      aria-pressed="false"
+      aria-label={t('music')}
+      data-i18n-aria-label="music"
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M9 18V5l11-2v13" />
+        <circle cx="6.5" cy="18" r="2.5" />
+        <circle cx="17.5" cy="16" r="2.5" />
+        <path class="music-slash" d="M3 3l18 18" />
+      </svg>
+    </button>
+
+    <div class="veil" aria-hidden="true"></div>
+  </main>
+
+  <script>
+    import { initReadScreen } from '../scripts/read-screen';
+    import { startMenuWave } from '../scripts/menu-wave';
+    import { onPage } from '../scripts/page';
+    onPage(() => {
+      const stage = document.querySelector<HTMLElement>('[data-read]');
+      const list = document.querySelector<HTMLElement>('[data-chapters]');
+      const wave = list?.querySelector<HTMLCanvasElement>('[data-menu-wave]');
+      if (stage) initReadScreen(stage);
+      if (list && wave) startMenuWave(list, wave);
+    });
+  </script>
+</BaseLayout>

@@ -1,0 +1,69 @@
+---
+import Background from './Background.astro';import MainMenu from './MainMenu.astro';
+import SettingsPanel from './SettingsPanel.astro';
+import { t } from '../i18n/strings';
+
+interface Props {
+  /** 'splash' = mulai dari layar pembuka; 'menu' = langsung ke menu (mis. dari URL panel). */
+  initialState?: 'splash' | 'menu';
+}
+const { initialState = 'splash' } = Astro.props;
+---
+
+<main class="stage" data-stage data-state={initialState}>
+  <Background />
+
+  <header class="title-block">
+    <h1 class="game-title" data-text="Ascendant">Ascendant<span class="title-flare" aria-hidden="true"></span></h1>
+    <div class="title-rule" aria-hidden="true"></div>
+    <p class="tagline" lang="en">
+      This isn't a story of heroism, nor of love. It's the tale of a broken idealist who lost
+      everything he believed in.
+    </p>
+  </header>
+
+  <button
+    type="button"
+    class="splash-prompt"
+    data-splash-prompt
+    aria-label={t('openMenu')}
+    data-i18n-aria-label="openMenu"
+  >
+    <span data-i18n="pressAny">{t('pressAny')}</span>
+  </button>
+
+  <MainMenu />
+  <SettingsPanel />
+
+  <div class="control-hints" aria-hidden="true">
+    <span><span class="key">↑↓</span><span data-i18n="hint.select">{t('hint.select')}</span></span>
+    <span><span class="key">Enter</span><span data-i18n="hint.confirm">{t('hint.confirm')}</span></span>
+  </div>
+
+  <button
+    type="button"
+    class="music-toggle"
+    data-music-toggle
+    aria-pressed="false"
+    aria-label={t('music')}
+    data-i18n-aria-label="music"
+  >
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+      <path class="music-slash" d="M3 3l18 18" />
+    </svg>
+  </button>
+
+  <div class="veil" aria-hidden="true"></div>
+</main>
+
+<script>
+  import { initTitleScreen } from '../scripts/title-screen';
+  import { onPage } from '../scripts/page';
+  onPage(() => {
+    const stage = document.querySelector<HTMLElement>('main.stage[data-stage]');
+    if (stage) initTitleScreen(stage);
+  });
+</script>

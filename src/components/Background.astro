@@ -1,0 +1,42 @@
+---
+// Latar: kabut, papan catur + 5 Raja + gerhana, partikel abu, vinyet. Semua dekoratif.
+import ChessScene from './ChessScene.astro';
+---
+
+<div aria-hidden="true">
+  <div class="fog fog--far"></div>
+  <ChessScene />
+  <div class="fog"></div>
+  <canvas class="ash-canvas" data-ash></canvas>
+  <!-- meredupkan latar secara halus setelah layar pembuka -->
+  <div class="dimmer"></div>
+  <div class="vignette"></div>
+  <!-- lapisan gelap di belakang judul & menu agar tulisan tidak menyatu dengan latar -->
+  <div class="scrim"></div>
+  <!-- spektrum audio di sepanjang bawah layar, mengikuti BGM -->
+  <canvas class="spectrum-canvas" data-spectrum></canvas>
+</div>
+
+<script>
+  import { startAsh } from '../scripts/ash';
+  import { startSpectrum } from '../scripts/spectrum';
+  import { onPage } from '../scripts/page';
+  onPage(() => {
+  const canvas = document.querySelector<HTMLCanvasElement>('[data-ash]');
+  if (canvas) startAsh(canvas);
+
+  const spectrum = document.querySelector<HTMLCanvasElement>('[data-spectrum]');
+  if (spectrum) startSpectrum(spectrum);
+
+  // Scene 3D dimuat terpisah (Three.js) hanya jika WebGL tersedia.
+  const sceneCanvas = document.querySelector<HTMLCanvasElement>('[data-scene3d]');
+  if (sceneCanvas && document.documentElement.dataset.webgl) {
+    import('../scripts/scene3d')
+      .then((m) => m.startScene(sceneCanvas))
+      .catch((err) => {
+        console.warn('[scene3d] gagal, memakai latar SVG', err);
+        delete document.documentElement.dataset.webgl;
+      });
+  }
+  });
+</script>

@@ -1,0 +1,1311 @@
+@import "tailwindcss";
+
+/* Font judul: Optimus Princeps (file lokal di public/fonts/).
+   Kalau file belum ada, judul otomatis memakai Cinzel. */
+@font-face {
+  font-family: "Optimus Princeps";
+  src: url("/fonts/OptimusPrinceps.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --color-abyss: #0e0f14;
+  --color-panel: #171923;
+  --color-bone: #e8e4da;
+  --color-ash: #a39e93;
+  --color-gold: #c9a55c;
+  --color-frost: #8fc9e8;
+
+  --font-display: "Cinzel", "Trajan Pro", "Times New Roman", serif;
+  --font-title: "Optimus Princeps", "Cinzel", "Trajan Pro", serif; /* khusus judul "Ascendant" */
+  --font-serif: "Cormorant Garamond", "Garamond", Georgia, serif;
+
+  --ease-solemn: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+    background: var(--color-abyss);
+    color: var(--color-bone);
+    font-family: var(--font-serif);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+  }
+}
+
+/* ============================================================
+   PANGGUNG (stage) — data-state: splash | menu | leaving
+   ============================================================ */
+@layer components {
+  .stage {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* ---------- Latar: kabut, partikel, vinyet ---------- */
+  .fog {
+    position: absolute;
+    inset: -20%;
+    pointer-events: none;
+    z-index: -3;
+    opacity: 0.55;
+    background:
+      radial-gradient(40% 25% at 20% 70%, rgb(163 158 147 / 0.09), transparent 70%),
+      radial-gradient(35% 22% at 75% 60%, rgb(143 201 232 / 0.05), transparent 70%),
+      radial-gradient(50% 30% at 50% 95%, rgb(163 158 147 / 0.1), transparent 70%);
+    filter: blur(20px);
+    animation: fog-drift 70s ease-in-out infinite alternate;
+  }
+  .fog--far {
+    z-index: -6;
+    opacity: 0.35;
+    animation-duration: 110s;
+    animation-direction: alternate-reverse;
+    background:
+      radial-gradient(45% 20% at 70% 80%, rgb(163 158 147 / 0.1), transparent 70%),
+      radial-gradient(30% 18% at 25% 40%, rgb(201 165 92 / 0.035), transparent 70%);
+  }
+  .ash-canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+  }
+  /* spektrum audio: menempel di bawah layar, di atas lapisan gelap (scrim) */
+  .spectrum-canvas {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 30vh;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    animation: fade-in 2.5s 1.5s ease forwards;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      linear-gradient(to bottom, transparent 55%, rgb(5 5 8 / 0.55) 100%),
+      radial-gradient(ellipse at 50% 45%, transparent 35%, rgb(5 5 8 / 0.85) 100%);
+  }
+
+  /* ---------- Blok judul + gerhana ---------- */
+  .title-block {
+    position: absolute;
+    left: 50%;
+    top: 36vh;
+    transform: translate(-50%, -50%);
+    display: grid;
+    place-items: center;
+    /* lebar kotak mengikuti judul, jadi judul sebesar apa pun tetap di tengah */
+    width: max-content;
+    text-align: center;
+    transition:
+      top 1.4s var(--ease-solemn),
+      transform 1.4s var(--ease-solemn);
+  }
+  .stage[data-state="menu"] .title-block,
+  .stage[data-state="leaving"] .title-block {
+    top: clamp(7.5rem, 24vh, 15rem);
+    transform: translate(-50%, -50%) scale(0.7); /* ukuran judul di layar menu (desktop) */
+  }
+
+  .dimmer {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: #000;
+    opacity: 0;
+    transition: opacity 1.8s var(--ease-solemn);
+  }
+  .stage[data-state="menu"] .dimmer,
+  .stage[data-state="leaving"] .dimmer {
+    opacity: 0.8; /* seberapa gelap latar saat menu tampil (0–1) */
+  }
+
+  .scrim {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      /* bagian atas: di belakang judul & tagline (posisi menu) */
+      linear-gradient(to bottom, rgb(5 6 9 / 0.7) 0%, rgb(5 6 9 / 0.45) 16%, transparent 34%),
+      /* bagian bawah: di belakang menu */
+      radial-gradient(ellipse 60% 42% at 50% 80%, rgb(5 6 9 / 0.72), rgb(5 6 9 / 0.35) 55%, transparent 100%);
+    opacity: 0.45;
+    transition: opacity 1.2s ease;
+  }
+  .stage[data-state="menu"] .scrim,
+  .stage[data-state="leaving"] .scrim {
+    opacity: 1;
+  }
+
+  /* ---------- Pemandangan: papan catur, 5 Raja, gerhana ---------- */
+  .scene {
+    --horizon: 45vh;
+    position: absolute;
+    inset: 0;
+    z-index: -5;
+    pointer-events: none;
+  }
+  .scene-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    opacity: 0;
+    transition: opacity 3s ease;
+  }
+  [data-webgl] .scene-canvas { display: block; }
+  [data-webgl] .scene-svg { display: none; }
+  .scene-canvas.is-ready { opacity: 1; }
+
+  .scene-svg {
+    position: absolute;
+    top: var(--horizon);
+    left: 50%;
+    height: calc(100vh - var(--horizon));
+    width: auto;
+    aspect-ratio: 1600 / 600;
+    transform: translateX(-50%);
+    overflow: visible;
+  }
+  .scene .board {
+    opacity: 0;
+    animation: fade-in 3.5s 0.2s ease forwards;
+  }
+  .scene .kings {
+    opacity: 0;
+    animation: fade-in 4s 1s ease forwards;
+  }
+  .scene .blackhole {
+    opacity: 0;
+    animation:
+      fade-in 4s 0.3s ease forwards,
+      horizon-breathe 12s 4.3s ease-in-out infinite;
+  }
+  .scene .horizon-glow {
+    opacity: 0;
+    animation:
+      fade-in 3s 0.4s ease forwards,
+      horizon-breathe 10s 3.4s ease-in-out infinite;
+  }
+  /* layar potret (HP): rapatkan barisan Raja supaya kelimanya tetap terlihat */
+  @media (max-aspect-ratio: 3 / 4) {
+    .scene .kings {
+      transform: scale(0.75);
+      transform-origin: 800px 10px;
+    }
+    .king--side.king--left { transform: translateX(110px); }
+    .king--side.king--right { transform: translateX(-110px); }
+    .king--outer.king--left { transform: translateX(200px); }
+    .king--outer.king--right { transform: translateX(-200px); }
+  }
+
+  .game-title {
+    font-family: var(--font-title);
+    font-weight: 500; /* tipis & tajam seperti huruf logam tempa */
+    font-size: clamp(2.4rem, 24vw, 9.75rem);
+    letter-spacing: 0.22em;
+    margin-right: -0.22em; /* imbangi letter-spacing agar tetap tengah */
+    line-height: 1;
+    position: relative;
+    /* Lapisan bawah: badan huruf gelap + tepi & bayangan → memberi kesan tebal (seperti logam
+       yang dipahat). Warna permukaan logamnya ada di ::after di bawah. */
+    /* gading hangat seperti judul "VOLUME": terang di atas, meredup ke bawah */
+    color: #ece5d3;
+    background: linear-gradient(180deg, #f7f1e3 0%, #e6dcc6 55%, #bfb39a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgb(240 232 212 / 0.18)) drop-shadow(0 3px 8px rgb(0 0 0 / 0.9));
+    opacity: 0;
+    animation: title-in 3.2s 0.6s var(--ease-solemn) forwards;
+  }
+  /* Permukaan besi/kristal: gradasi krom + kilatan cahaya yang menyapu huruf. */
+  .game-title::after {display:none;
+    content: attr(data-text);
+    content: attr(data-text) / ""; /* dekoratif: tidak dibaca ulang oleh pembaca layar */
+    position: absolute;
+    inset: 0;
+    background:
+      /* 1. kilatan cahaya (bergerak) */
+      linear-gradient(
+        105deg,
+        transparent 0% 42%,
+        rgb(255 255 255 / 1) 49%,
+        rgb(235 242 255 / 0.9) 51%,
+        transparent 58% 100%
+      ) 200% 0 / 250% 100% no-repeat,
+      /* 2. goresan halus logam disikat (brushed metal) */
+      repeating-linear-gradient(
+        90deg,
+        rgb(255 255 255 / 0.07) 0 1px,
+        transparent 1px 3px,
+        rgb(0 0 0 / 0.06) 3px 4px
+      ),
+      /* 3. pantulan miring: sisi kiri lebih terang, kanan agak redup */
+      linear-gradient(100deg, rgb(255 255 255 / 0.18), transparent 45%, rgb(0 0 0 / 0.25)),
+      /* 4. perak krom: putih di atas, garis gelap TAJAM di tengah (pantulan horizon), terang di bawah */
+      linear-gradient(
+        180deg,
+        #ffffff 0%,
+        #e9ecf0 22%,
+        #aab1ba 42%,
+        #5b616a 49%,
+        #121418 50.5%,
+        #3a3f46 55%,
+        #9aa1aa 70%,
+        #e4e7eb 88%,
+        #ffffff 100%
+      );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    animation: title-shine 7s 4s ease-in-out infinite;
+  }
+  @keyframes title-shine {
+    0%        { background-position: 200% 0, 0 0, 0 0, 0 0; }
+    35%, 100% { background-position: -100% 0, 0 0, 0 0, 0 0; }
+  }
+
+  /* Kilau bintang 4 sudut di salah satu huruf (posisi: left/top). */
+  .title-flare {
+    position: absolute;
+    z-index: 1;
+    left: 22%;   /* geser kiri/kanan → pindah ke huruf lain */
+    top: 50%;    /* geser atas/bawah */
+    width: 1.5em;   /* panjang sinar horizontal */
+    height: 1em  ;  /* panjang sinar vertikal */
+    translate: -50% -50%;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    background:
+      radial-gradient(closest-side, #fff 0 8%, rgb(255 255 255 / 0.7) 16%, rgb(205 225 255 / 0.18) 40%, transparent 70%)
+        center / 0.6em 0.6em no-repeat,
+      linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5) 35%, #fff 50%, rgb(255 255 255 / 0.5) 65%, transparent) center / 100% 2px no-repeat,
+      linear-gradient(180deg, transparent, rgb(255 255 255 / 0.5) 35%, #fff 50%, rgb(255 255 255 / 0.5) 65%, transparent) center / 2px 100% no-repeat;
+    opacity: 0.7;
+    animation: flare-twinkle 7s 4s ease-in-out infinite;
+  }
+  @keyframes flare-twinkle {
+    0%, 12%, 45%, 100% { opacity: 0.7;  transform: scale(0.75); }
+    28%                { opacity: 1;    transform: scale(1.15); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .game-title::after,
+    .title-flare { animation: none; }
+  }
+
+  /* ---------- Judul khusus layar HP (lebar ≤ 640px) ---------- */
+  @media (max-width: 640px) {
+    .game-title {
+      font-size: 11vw; /* judul muat di lebar layar HP */
+    }
+    .stage[data-state="menu"] .title-block,
+    .stage[data-state="leaving"] .title-block {
+      top: 20vh; /* posisi judul di layar menu */
+      transform: translate(-50%, -50%) scale(1.05); /* ukuran judul di layar menu */
+    }
+  }
+
+  .title-rule {
+    margin-top: 0.5rem;
+    width: clamp(10rem, 60vw, 50rem);
+    height: 3px;
+    background: linear-gradient(90deg, transparent, rgb(201 165 92 / 0.7), transparent);
+    opacity: 0;
+    animation: fade-in 2s 2.4s ease forwards;
+  }
+
+  .tagline {
+    margin-top: 1.25rem;
+    max-width: min(65rem, 92vw); /* jangan lebih lebar dari layar HP */
+    padding-inline: 1rem;
+    font-style: italic;
+    /* blok judul diskalakan 0.82 di state menu, jadi ukuran dasar dibuat lebih besar */
+    font-size: clamp(1.15rem, 4.2vw, 1.9rem);
+    line-height: 1.5;
+    color: var(--color-ash);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95), 0 0 14px rgb(0 0 0 / 0.85);
+    opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  .stage[data-state="menu"] .tagline {
+    opacity: 1;
+    transition-delay: 1.9s;
+  }
+
+  /* ---------- Layar pembuka: prompt ---------- */
+  .splash-prompt {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(5rem, 20vh, 10rem);
+    transform: translateX(-50%);
+    padding: 0.75rem 1.5rem;
+    font-family: var(--font-serif);
+    font-size: clamp(1.05rem, 4vw, 1.3rem);
+    letter-spacing: 0.12em;
+    color: var(--color-bone);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95), 0 0 16px rgb(0 0 0 / 0.85);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    white-space: nowrap;
+    opacity: 0;
+    animation:
+      fade-in 1.2s 2.8s ease forwards,
+      prompt-pulse 2.8s 4s ease-in-out infinite;
+    transition: opacity 0.4s ease;
+  }
+  /* tanda fokus tanpa kotak: teks berpendar biru es */
+  .splash-prompt:focus-visible {
+    outline: none;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95), 0 0 14px rgb(143 201 232 / 0.85);
+  }
+  /* kembali dari menu (Esc): ajakan muncul lagi lebih cepat */
+  .stage[data-returned="true"][data-state="splash"] .splash-prompt {
+    animation:
+      fade-in 0.8s 0.5s ease forwards,
+      prompt-pulse 2.8s 1.3s ease-in-out infinite;
+  }
+  .stage:not([data-state="splash"]) .splash-prompt {
+    animation: none;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* ---------- Menu utama ---------- */
+  .main-menu {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(2.5rem, 9vh, 6rem); /* naikkan angka untuk menggeser menu ke atas */
+    transform: translateX(-50%);
+    width: min(100vw, 30rem);
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.9s ease,
+      visibility 0s linear 0.9s;
+  }
+  .stage[data-state="menu"] .main-menu {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 1s 0.8s ease,
+      visibility 0s;
+  }
+
+  .menu-list {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+  }
+
+  .menu-item {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0.6rem 1rem;
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(1.3rem, 5vw, 1.6rem);
+    letter-spacing: 0.06em;
+    text-align: center;
+    text-decoration: none;
+    color: var(--color-ash);
+    text-shadow: 0 0 10px rgb(0 0 0 / 0.85), 0 0 2px rgb(0 0 0 / 0.9);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color 200ms ease,
+      text-shadow 200ms ease;
+  }
+  /* indikator item aktif: spektrum audio (digambar oleh src/scripts/menu-wave.ts) */
+  .menu-wave {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .menu-item[data-active="true"] {
+    color: var(--color-bone);
+    text-shadow: 0 0 16px rgb(232 228 218 / 0.3), 0 0 10px rgb(0 0 0 / 0.85);
+  }
+  .menu-item:focus {
+    outline: none;
+  }
+  /* Tanpa kotak fokus: item yang difokus selalu juga item aktif (roving tabindex),
+     jadi spektrum + teks terang sudah jadi penanda fokus yang jelas. */
+
+  /* ---------- Panel overlay (Pengaturan, dst.) ---------- */
+  .panel {
+    margin: auto;
+    padding: 0;
+    width: min(92vw, 30rem);
+    max-height: 88vh;
+    color: var(--color-bone);
+    background: rgb(23 25 35 / 0.94); /* #171923 */
+    border: 1px solid rgb(201 165 92 / 0.28);
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6), 0 24px 80px rgb(0 0 0 / 0.7);
+  }
+  .panel[open] {
+    animation: panel-in 450ms var(--ease-solemn) both;
+  }
+  .panel::backdrop {
+    background: rgb(5 6 9 / 0.62);
+    backdrop-filter: blur(2px);
+  }
+  .panel-inner {
+    padding: clamp(1.5rem, 5vw, 2.5rem);
+  }
+  .panel-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(1.4rem, 5vw, 1.8rem);
+    letter-spacing: 0.18em;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .panel-rule {
+    width: 10rem;
+    height: 1px;
+    margin: 0.9rem auto 1.75rem;
+    background: linear-gradient(90deg, transparent, rgb(201 165 92 / 0.7), transparent);
+  }
+  .settings-fields {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .setting-row {
+    display: grid;
+    gap: 0.45rem;
+  }
+  .setting-row label {
+    font-family: var(--font-serif);
+    font-size: 1.15rem;
+    letter-spacing: 0.04em;
+    color: var(--color-ash);
+  }
+  .setting-select {
+    appearance: none;
+    width: 100%;
+    padding: 0.6rem 2.5rem 0.6rem 0.9rem;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    color: var(--color-bone);
+    background-color: rgb(14 15 20 / 0.7);
+    /* panah dropdown buatan sendiri */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23C9A55C' stroke-width='1.3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.9rem center;
+    background-size: 0.75rem;
+    border: 1px solid rgb(232 228 218 / 0.18);
+    border-radius: 2px;
+    cursor: pointer;
+    transition: border-color 200ms ease;
+  }
+  .setting-select:hover {
+    border-color: rgb(201 165 92 / 0.55);
+  }
+  .setting-select:focus-visible {
+    outline: 1px solid rgb(143 201 232 / 0.8);
+    outline-offset: 2px;
+  }
+  .setting-select option {
+    color: var(--color-bone);
+    background: #171923;
+  }
+  .panel-back {
+    display: block;
+    margin: 2rem auto 0;
+    padding: 0.5rem 1.25rem;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    letter-spacing: 0.06em;
+    color: var(--color-ash);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 200ms ease;
+  }
+  .panel-back:hover,
+  .panel-back:focus-visible {
+    color: var(--color-bone);
+  }
+  .panel-back:focus-visible {
+    outline: 1px solid rgb(143 201 232 / 0.75);
+    outline-offset: 2px;
+  }
+  @keyframes panel-in {
+    from { opacity: 0; transform: translateY(8px) scale(0.985); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* ---------- Petunjuk kontrol (khusus perangkat dengan keyboard/mouse) ---------- */
+  .control-hints {
+    position: absolute;
+    right: clamp(1rem, 4vw, 2.5rem);
+    bottom: 14vh; /* di atas spektrum audio di bawah layar */
+    display: none;
+    gap: 1.5rem;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    color: var(--color-ash);
+    opacity: 0;
+    transition: opacity 1s 1.5s ease;
+  }
+  .stage[data-state="menu"] .control-hints {
+    opacity: 0.8;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .control-hints {
+      display: flex;
+    }
+  }
+  .key {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.6rem;
+    margin-right: 0.45rem;
+    padding: 0 0.35rem;
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    line-height: 1.5rem;
+    color: var(--color-bone);
+    border: 1px solid rgb(163 158 147 / 0.45);
+    border-radius: 3px;
+  }
+
+  /* ---------- Tombol musik (pojok kanan atas) ---------- */
+  .music-toggle {
+    position: absolute;
+    top: max(0.75rem, env(safe-area-inset-top));
+    right: clamp(0.75rem, 3vw, 2rem);
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-ash);
+    background: none;
+    border: 0;
+    border-radius: 9999px;
+    cursor: pointer;
+    /* tampil sejak layar pembuka, karena musik bisa sudah berputar */
+    opacity: 0;
+    animation: fade-in 1s 2s ease forwards;
+    transition: color 200ms ease;
+  }
+  .music-toggle:hover,
+  .music-toggle[aria-pressed="true"] {
+    color: var(--color-bone);
+  }
+  .music-toggle[aria-pressed="true"] .music-slash {
+    display: none;
+  }
+  .music-toggle:focus-visible {
+    outline: 1px solid rgb(143 201 232 / 0.75);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Tirai gelap saat berpindah ke halaman baca ---------- */
+  .veil {
+    position: absolute;
+    inset: 0;
+    z-index: 50;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.7s ease;
+  }
+  .stage[data-state="leaving"] .veil {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ============================================================
+     HALAMAN BACA (/baca): volume & bab
+     ============================================================ */
+  .read-stage .scrim {
+    /* gelapkan bagian tengah, tempat daftar bab berada */
+    background:
+      linear-gradient(to bottom, rgb(5 6 9 / 0.7) 0%, rgb(5 6 9 / 0.45) 16%, transparent 34%),
+      radial-gradient(ellipse 55% 60% at 50% 60%, rgb(5 6 9 / 0.75), rgb(5 6 9 / 0.4) 60%, transparent 100%);
+  }
+
+  .read-layout {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: max(1.25rem, env(safe-area-inset-top)) 1rem clamp(1.5rem, 7vh, 4rem);
+  }
+
+  .read-header {
+    display: grid;
+    place-items: center;
+    margin-top: clamp(1.5rem, 5vh, 3rem);
+  }
+  .game-title--small {
+    font-size: clamp(2rem, 9vw, 4.75rem);
+    animation-duration: 2.4s;
+    animation-delay: 0.2s;
+  }
+  .read-header .title-rule {
+    width: clamp(10rem, 40vw, 26rem);
+    animation-delay: 1s;
+  }
+
+  /* isi halaman muncul perlahan */
+  .volume-switch,
+  .volume-dots,
+  .chapter-scroll,
+  .page-back {
+    opacity: 0;
+    animation: fade-in 1.2s 0.6s ease forwards;
+  }
+
+  .volume-switch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(0.5rem, 4vw, 2rem);
+    margin-top: clamp(1rem, 4vh, 2.25rem);
+    width: min(100%, 34rem);
+  }
+  .volume-heads {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+  }
+  .volume-head[hidden] { display: none; }
+  .volume-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(1.25rem, 4.6vw, 1.7rem);
+    letter-spacing: 0.18em;
+    margin-right: -0.18em;
+    text-transform: uppercase;
+    /* gading hangat, sedikit lebih terang di atas dan meredup ke bawah */
+    color: #ece5d3;
+    background: linear-gradient(180deg, #f7f1e3 0%, #e6dcc6 55%, #bfb39a 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 6px rgb(240 232 212 / 0.18)) drop-shadow(0 1px 3px rgb(0 0 0 / 0.9));
+  }
+  .volume-name {
+    margin-top: 0.2rem;
+    font-style: italic;
+    font-size: clamp(1.05rem, 3.8vw, 1.3rem);
+    color: var(--color-ash);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95), 0 0 14px rgb(0 0 0 / 0.85);
+  }
+  /* panah ganti volume: perilaku hover sama seperti tombol "Kembali" di panel */
+  .volume-arrow {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    font-family: var(--font-serif);
+    font-size: 2.2rem;
+    line-height: 1;
+    color: var(--color-ash);
+    text-shadow: 0 0 10px rgb(0 0 0 / 0.85);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    transition: color 200ms ease, opacity 200ms ease;
+  }
+  .volume-arrow:hover:not(:disabled),
+  .volume-arrow:focus-visible {
+    color: var(--color-bone);
+  }
+  .volume-arrow:focus-visible {
+    outline: 1px solid rgb(143 201 232 / 0.75);
+    outline-offset: 2px;
+  }
+  .volume-arrow:disabled {
+    opacity: 0.2;
+    cursor: default;
+  }
+
+  .volume-dots {
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.75rem;
+  }
+  .volume-dot {
+    width: 0.4rem;
+    height: 0.4rem;
+    rotate: 45deg;
+    background: rgb(163 158 147 / 0.35);
+    transition: background 300ms ease, box-shadow 300ms ease;
+  }
+  .volume-dot[data-active="true"] {
+    background: var(--color-gold);
+    box-shadow: 0 0 8px rgb(201 165 92 / 0.6);
+  }
+
+  /* daftar bab: bisa digulir, tepi atas & bawah memudar */
+  .chapter-scroll {
+    position: relative;
+    z-index: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: min(100%, 34rem);
+    margin-top: clamp(0.75rem, 3vh, 1.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+    mask-image: linear-gradient(to bottom, transparent, #000 1.75rem, #000 calc(100% - 1.75rem), transparent);
+  }
+  .chapter-scroll::-webkit-scrollbar { display: none; }
+  .chapter-list {
+    padding-block: 1.75rem;
+  }
+  .chapter-list[hidden] { display: none; }
+
+  .chapter-item {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+    font-size: clamp(1.2rem, 4.6vw, 1.45rem);
+  }
+  .chapter-no {
+    flex: none;
+    font-family: var(--font-display);
+    font-size: 0.62em;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(201 165 92 / 0.75);
+    transition: color 200ms ease;
+  }
+  .chapter-item[data-active="true"] .chapter-no {
+    color: var(--color-gold);
+  }
+  .chapter-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* bab yang belum terbit: redup */
+  .chapter-item[data-soon] {
+    color: rgb(163 158 147 / 0.5);
+  }
+  .chapter-item[data-soon] .chapter-no {
+    color: rgb(163 158 147 / 0.45);
+  }
+  .chapter-item[data-soon][data-active="true"] {
+    color: rgb(232 228 218 / 0.7);
+  }
+
+  .read-status {
+    min-height: 1.5rem;
+    margin-top: 0.5rem;
+    font-style: italic;
+    text-align: center;
+    color: var(--color-ash);
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.95);
+  }
+
+  /* tombol Kembali (pojok kiri atas): gaya sama seperti tombol Kembali di panel */
+  .page-back {
+    position: absolute;
+    z-index: 1;
+    top: max(0.75rem, env(safe-area-inset-top));
+    left: clamp(0.75rem, 3vw, 2rem);
+    padding: 0.5rem 0.75rem;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    letter-spacing: 0.06em;
+    color: var(--color-ash);
+    text-decoration: none;
+    text-shadow: 0 0 10px rgb(0 0 0 / 0.85);
+    transition: color 200ms ease;
+  }
+  .page-back:hover,
+  .page-back:focus-visible {
+    color: var(--color-bone);
+  }
+  .page-back:focus-visible {
+    outline: 1px solid rgb(143 201 232 / 0.75);
+    outline-offset: 2px;
+  }
+
+  /* penanda "terakhir dibaca" di daftar isi */
+  .chapter-item[data-last]::after {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: 0.35rem;
+    height: 0.35rem;
+    rotate: 45deg;
+    background: var(--color-gold);
+    box-shadow: 0 0 8px rgb(201 165 92 / 0.6);
+  }
+
+  /* petunjuk kontrol di halaman baca: pojok kanan bawah, tanpa jeda lama */
+  .read-stage .control-hints {
+    bottom: clamp(1rem, 4vh, 2rem);
+    transition-delay: 0.8s;
+  }
+}
+
+/* ============================================================
+   ANIMASI
+   ============================================================ */
+@keyframes fade-in {
+  to { opacity: 1; }
+}
+@keyframes title-in {
+  /* drop-shadow ikut ditulis di sini: animasi `forwards` menimpa filter milik .game-title */
+  from { opacity: 0; letter-spacing: 0.32em; filter: blur(6px) drop-shadow(0 0 14px rgb(240 232 212 / 0.18)) drop-shadow(0 3px 8px rgb(0 0 0 / 0.9)); }
+  to   { opacity: 1; letter-spacing: 0.22em; filter: blur(0) drop-shadow(0 0 14px rgb(240 232 212 / 0.18)) drop-shadow(0 3px 8px rgb(0 0 0 / 0.9)); }
+}
+@keyframes horizon-breathe {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.8; }
+}
+@keyframes prompt-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.35; }
+}
+@keyframes fog-drift {
+  from { transform: translate3d(-4%, 0, 0); }
+  to   { transform: translate3d(4%, -2%, 0); }
+}
+
+/* ============================================================
+   PREFERS-REDUCED-MOTION: matikan semua animasi latar & gerak
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .fog,
+  .scene .blackhole,
+  .scene .board,
+  .scene .kings,
+  .scene .horizon-glow,
+  .game-title,
+  .title-rule,
+  .splash-prompt,
+  .music-toggle {
+    animation: none !important;
+  }
+  .scene .board,
+  .scene .kings,
+  .scene .blackhole,
+  .scene .horizon-glow { opacity: 1; }
+  .game-title,
+  .title-rule,
+  .splash-prompt,
+  .music-toggle { opacity: 1; }
+  .ash-canvas { display: none; }
+  .panel[open] { animation: none; }
+  .volume-switch,
+  .volume-dots,
+  .chapter-scroll,
+  .page-back { animation: none; opacity: 1; }
+  .spectrum-canvas { animation: none; opacity: 1; }
+  .title-block,
+  .tagline,
+  .main-menu,
+  .control-hints,
+  .music-toggle,
+  .scene-canvas,
+  .dimmer,
+  .veil {
+    transition-duration: 0.01s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* ============================================================
+   HALAMAN PEMBACA (/baca/<volume>/<bab>)
+   Gaya sama dengan menu, tapi: latar diam, kontras teks lembut,
+   baris tidak terlalu panjang, dan semua ukuran bisa diatur pembaca.
+   ============================================================ */
+/* halaman ini bisa digulir (halaman lain dikunci satu layar) */
+html:has(.reader),
+html:has(.reader) body {
+  height: auto;
+  overflow: visible;
+}
+html:has(.reader) {
+  scrollbar-color: rgb(201 165 92 / 0.3) transparent;
+  scroll-padding-top: 4.5rem;
+}
+
+/* nilai pengaturan baca (diatur di <html data-reader-*>) */
+.reader {
+  --reader-size: 1.3rem;
+  --reader-scale: 1;
+  --reader-lh: 1.8;
+  --reader-measure: 30em;
+  --reader-font: var(--font-serif);
+  --reader-weight: 500;
+  --reader-text: rgb(232 228 218 / 0.88); /* bone, sedikit diredam: tidak menyilaukan di latar gelap */
+}
+[data-reader-size="s"] .reader { --reader-size: 1.15rem; }
+[data-reader-size="m"] .reader { --reader-size: 1.3rem; }
+[data-reader-size="l"] .reader { --reader-size: 1.5rem; }
+[data-reader-size="xl"] .reader { --reader-size: 1.72rem; }
+/* tiap huruf punya ukuran-mata berbeda; skala ini menyamakan kesan besarnya */
+[data-reader-font="garamond"] .reader { --reader-font: var(--font-serif); --reader-scale: 1; --reader-weight: 500; }
+[data-reader-font="georgia"] .reader { --reader-font: Georgia, "Times New Roman", serif; --reader-scale: 0.86; --reader-weight: 400; }
+[data-reader-font="sans"] .reader { --reader-font: system-ui, "Segoe UI", Roboto, sans-serif; --reader-scale: 0.84; --reader-weight: 400; }
+[data-reader-lh="tight"] .reader { --reader-lh: 1.6; }
+[data-reader-lh="normal"] .reader { --reader-lh: 1.8; }
+[data-reader-lh="loose"] .reader { --reader-lh: 2.05; }
+[data-reader-width="narrow"] .reader { --reader-measure: 26em; }
+[data-reader-width="normal"] .reader { --reader-measure: 30em; }
+[data-reader-width="wide"] .reader { --reader-measure: 36em; }
+[data-reader-font="georgia"][data-reader-width] .reader,
+[data-reader-font="sans"][data-reader-width] .reader {
+  --reader-measure-k: 1.12; /* huruf lebih lebar → batas baris sedikit diperpanjang dalam em */
+}
+
+@layer components {
+  .reader {
+    position: relative;
+    min-height: 100vh;
+    isolation: isolate;
+  }
+
+  /* latar: kabut & vinyet DIAM (tanpa partikel/animasi), supaya mata fokus ke teks */
+  .reader-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 35% at 50% 0%, rgb(143 201 232 / 0.045), transparent 70%),
+      radial-gradient(45% 30% at 15% 85%, rgb(163 158 147 / 0.05), transparent 70%),
+      radial-gradient(40% 25% at 85% 75%, rgb(201 165 92 / 0.025), transparent 70%),
+      radial-gradient(ellipse at 50% 40%, transparent 45%, rgb(5 5 8 / 0.7) 100%),
+      var(--color-abyss);
+  }
+
+  /* garis progres membaca (paling atas) */
+  .reader-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    height: 2px;
+    pointer-events: none;
+  }
+  .reader-progress span {
+    display: block;
+    height: 100%;
+    transform-origin: left;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, rgb(201 165 92 / 0.25), var(--color-gold));
+    box-shadow: 0 0 8px rgb(201 165 92 / 0.5);
+  }
+
+  /* bilah atas: menyingkir saat menggulir ke bawah */
+  .reader-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.5rem;
+    padding: max(0.35rem, env(safe-area-inset-top)) clamp(0.5rem, 3vw, 1.5rem) 0.35rem;
+    background: linear-gradient(to bottom, rgb(14 15 20 / 0.94), rgb(14 15 20 / 0.82));
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid rgb(201 165 92 / 0.12);
+    transition: transform 350ms var(--ease-solemn), opacity 350ms ease;
+  }
+  .reader-bar[data-hidden="true"] {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  .reader-back {
+    position: static;
+    justify-self: start;
+    opacity: 1;
+    animation: none;
+    font-size: 1.1rem;
+  }
+  .reader-bar-title {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-ash);
+    white-space: nowrap;
+  }
+  .reader-bar-actions {
+    grid-column: 3;
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .reader-bar .music-toggle {
+    position: static;
+    opacity: 1;
+    animation: none;
+  }
+  .reader-icon {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    color: var(--color-ash);
+    background: none;
+    border: 0;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: color 200ms ease;
+  }
+  .reader-icon:hover {
+    color: var(--color-bone);
+  }
+  .reader-icon:focus-visible {
+    color: var(--color-bone);
+    outline: 1px solid rgb(143 201 232 / 0.75);
+    outline-offset: 2px;
+  }
+  .reader-aa {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+  .reader-aa small {
+    font-size: 0.72em;
+  }
+  @media (max-width: 520px) {
+    .reader-bar-title { display: none; }
+  }
+
+  .reader-main {
+    padding: clamp(6rem, 16vh, 9rem) 1.25rem clamp(3rem, 10vh, 6rem);
+  }
+  .reader-article {
+    /* ukuran teks dasar; lebar kolom mengikuti ukuran ini (em) */
+    font-size: calc(var(--reader-size) * var(--reader-scale));
+    max-width: calc(var(--reader-measure) * var(--reader-measure-k, 1));
+    margin-inline: auto;
+  }
+
+  /* kepala bab */
+  .chapter-head {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    margin-bottom: 3.25rem;
+    font-size: 1rem; /* tidak ikut membesar bersama ukuran teks */
+  }
+  .chapter-kicker {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--color-ash);
+  }
+  .chapter-label {
+    margin-top: 1.6rem;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    letter-spacing: 0.3em;
+    margin-right: -0.3em;
+    text-transform: uppercase;
+    color: var(--color-gold);
+  }
+  .chapter-heading {
+    margin-top: 0.5rem;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(1.9rem, 7vw, 3rem);
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    color: var(--color-bone);
+    text-wrap: balance;
+    text-shadow: 0 0 22px rgb(143 201 232 / 0.18), 0 2px 8px rgb(0 0 0 / 0.8);
+  }
+  .chapter-head .title-rule {
+    width: clamp(8rem, 40vw, 16rem);
+    margin-top: 1.4rem;
+    animation-delay: 0.3s;
+  }
+
+  /* teks cerita */
+  .prose-novel {
+    font-family: var(--reader-font);
+    font-weight: var(--reader-weight);
+    line-height: var(--reader-lh);
+    color: var(--reader-text);
+    hyphens: auto;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+    font-variant-ligatures: common-ligatures;
+    font-kerning: normal;
+  }
+  .prose-novel p {
+    margin-block: 0 1em;
+  }
+  /* huruf awal bab: besar, emas, gaya judul */
+  .prose-novel > p:first-of-type::first-letter {
+    float: left;
+    margin: 0.06em 0.1em 0 0;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 3.4em;
+    line-height: 0.82;
+    color: var(--color-gold);
+    text-shadow: 0 0 14px rgb(201 165 92 / 0.25);
+  }
+  .prose-novel em { font-style: italic; }
+  .prose-novel strong { font-weight: 600; color: var(--color-bone); }
+  .prose-novel a {
+    color: var(--color-frost);
+    text-underline-offset: 0.2em;
+  }
+  .prose-novel code {
+    font-family: inherit;
+    color: var(--color-gold);
+  }
+  /* pemisah adegan (---): garis emas dengan belah ketupat di tengah */
+  .prose-novel hr,
+  .end-mark {
+    position: relative;
+    width: 8rem;
+    height: 1px;
+    margin: 2.6em auto;
+    border: 0;
+    overflow: visible;
+    background: linear-gradient(90deg, transparent, rgb(201 165 92 / 0.6), transparent);
+  }
+  .prose-novel hr::after,
+  .end-mark::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0.45rem;
+    height: 0.45rem;
+    background: var(--color-abyss);
+    border: 1px solid var(--color-gold);
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .prose-novel blockquote {
+    margin: 1.6em 0;
+    padding-left: 1.2em;
+    border-left: 1px solid rgb(201 165 92 / 0.4);
+    font-style: italic;
+    color: var(--color-ash);
+  }
+  .prose-novel blockquote p:last-child { margin-bottom: 0; }
+  .prose-novel h2,
+  .prose-novel h3 {
+    margin: 2em 0 1em;
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: 1em;
+    letter-spacing: 0.14em;
+    text-align: center;
+    text-transform: uppercase;
+    color: var(--color-bone);
+  }
+
+  /* akhir bab: tombol bergaya menu utama */
+  .chapter-end {
+    display: grid;
+    justify-items: center;
+    margin-top: 2rem;
+  }
+  .end-mark {
+    margin: 1rem auto 2.5rem;
+    width: 12rem;
+  }
+  .chapter-nav-wrap {
+    width: min(100%, 30rem);
+  }
+  .chapter-nav {
+    position: relative;
+    z-index: 0;
+  }
+  .nav-arrow {
+    flex: none;
+    font-size: 1.2em;
+    line-height: 1;
+    color: var(--color-gold);
+    opacity: 0.8;
+  }
+  .reader-hints {
+    position: static;
+    display: none;
+    justify-content: center;
+    margin-top: 2rem;
+    opacity: 0.7;
+    transition: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .reader-hints { display: flex; }
+  }
+
+  /* panel pengaturan baca: latar diredupkan tipis saja agar perubahan teks terlihat langsung */
+  .panel--reader::backdrop {
+    background: rgb(5 6 9 / 0.25);
+    backdrop-filter: none;
+  }
+
+  /* tirai: muncul dari gelap saat bab dibuka, menutup saat berpindah */
+  .reader .veil {
+    position: fixed;
+  }
+  .reader .veil,
+  .read-stage .veil {
+    animation: veil-out 0.9s ease;
+  }
+  .read-stage[data-state="leaving"] .veil,
+  .reader[data-state="leaving"] .veil {
+    animation: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @keyframes veil-out {
+    from { opacity: 1; }
+    to   { opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reader .veil,
+    .read-stage .veil { animation: none; transition-duration: 0.01s; }
+    .reader-bar { transition: none; }
+    .chapter-head .title-rule { animation: none; opacity: 1; }
+  }
+}
