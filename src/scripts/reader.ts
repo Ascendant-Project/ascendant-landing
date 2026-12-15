@@ -6,6 +6,7 @@
  *  - ← → pindah bab, Esc ke daftar isi. Tombol di akhir bab = gaya menu utama (spektrum + suara).
  */
 import { playSound } from './sound';
+import { withBase } from '../lib/url';
 import { suppressMusic } from './music';
 import { go, pageSignal } from './page';
 import { applyLang } from './i18n';
@@ -31,7 +32,7 @@ export function initReader(root: HTMLElement) {
   const items = [...nav.querySelectorAll<HTMLAnchorElement>('[role="menuitem"]')];
   const linkPrev = nav.querySelector<HTMLAnchorElement>('[data-nav="prev"]');
   const linkNext = nav.querySelector<HTMLAnchorElement>('[data-nav="next"]');
-  const tocHref = '/baca';
+  const tocHref = withBase('/baca');
 
   applyLang();
   localStorage.setItem(LAST_KEY, id);

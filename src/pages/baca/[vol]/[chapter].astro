@@ -3,6 +3,7 @@
 // Prinsip: gaya sama dengan menu (warna, huruf, tombol, spektrum, suara), tapi latar tenang
 // dan tipografi diutamakan supaya nyaman dibaca lama.
 import { getEntry, render } from 'astro:content';
+import { withBase } from '../../../lib/url';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { SITE } from '../../../config';
 import { getToc, chapterLabelKey, type TocChapter } from '../../../data/toc';
@@ -99,7 +100,7 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
     <div class="reader-progress" aria-hidden="true"><span data-reader-progress></span></div>
 
     <header class="reader-bar" data-reader-bar>
-      <a class="page-back reader-back" href="/baca" data-reader-toc>
+      <a class="page-back reader-back" href={withBase('/baca')} data-reader-toc>
         <span aria-hidden="true">‹</span> <span data-i18n="reader.toc">{t('reader.toc')}</span>
       </a>
       <p class="reader-bar-title" aria-hidden="true">
@@ -173,7 +174,7 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
                 )
               }
               <li role="none">
-                <a role="menuitem" class="menu-item chapter-item" href="/baca" data-nav="toc"
+                <a role="menuitem" class="menu-item chapter-item" href={withBase('/baca')} data-nav="toc"
                   data-active={next || prev ? 'false' : 'true'} tabindex={next || prev ? -1 : 0}>
                   <span data-i18n="reader.toc">{t('reader.toc')}</span>
                 </a>

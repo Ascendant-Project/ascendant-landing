@@ -4,7 +4,7 @@
    Kalau file belum ada, judul otomatis memakai Cinzel. */
 @font-face {
   font-family: "Optimus Princeps";
-  src: url("/fonts/OptimusPrinceps.ttf") format("truetype");
+  src: url("/ascendant-landing/fonts/OptimusPrinceps.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;

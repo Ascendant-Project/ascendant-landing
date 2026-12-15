@@ -1,5 +1,6 @@
 /** Gabungan daftar isi (volumes.ts) + file bab yang sudah ada (src/content/bab). Dipakai saat build. */
 import { getCollection } from 'astro:content';
+import { withBase } from '../lib/url';
 import { VOLUMES, type Chapter, type Volume } from './volumes';
 import type { StringKey } from '../i18n/strings';
 
@@ -18,7 +19,7 @@ export async function getToc() {
     ...v,
     chapters: v.chapters.map<TocChapter>((c) => {
       const id = `${v.slug}/${c.slug}`;
-      return { ...c, id, volume: v, href: files.has(id) ? `/baca/${id}` : undefined };
+      return { ...c, id, volume: v, href: files.has(id) ? withBase(`/baca/${id}`) : undefined };
     }),
   }));
   /** Semua bab yang sudah terbit, berurutan lintas volume (untuk tombol sebelumnya/berikutnya). */
