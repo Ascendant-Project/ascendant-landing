@@ -11,7 +11,7 @@ export const SITE = {
   music: {
     // Taruh file musik di public/audio/ lalu sesuaikan nama file di sini.
     // Pakai musik buatan sendiri atau yang lisensinya jelas (bukan OST game).
-    src: withBase('/audio/FORGET%20FEAR.mp3'), // spasi di nama file ditulis %20
+    src: withBase('/audio/In%20the%20Name%20of%20Scattering%20Time.mp3'), // spasi di nama file ditulis %20
     volume: 0.4, // 0–1
     defaultOn: true, // mulai setelah pengunjung menekan tombol di layar pembuka
   },
