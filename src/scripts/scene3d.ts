@@ -6,6 +6,24 @@
 import * as THREE from 'three';
 import { pageSignal } from './page';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { withBase } from '../lib/url';
+
+/* Karakter di layar judul. Model sudah dioptimalkan untuk web (public/models). */
+const HERO = {
+  url: withBase('/models/hero.glb'),
+  height: 4,   // tinggi di dunia 3D
+  dist: 40,      // jarak dari kamera
+  side: 0,       // posisi mendatar: 0 = tengah, 1 = tepi kanan layar
+  turn: Math.PI / 1.5, // membelakangi kamera, menghadap black hole
+  sink: 0.3,     // seberapa dalam kaki tenggelam di air (0 = berdiri di atas air)
+  hair: '#0a0a0c',   // warna rambut
+  hairFrom: 0.86,    // batas bawah area rambut (porsi tinggi badan, 0 = kaki, 1 = ujung kepala)
+  wind: 4,           // goyangan ujung jubah (0 = diam, 2 = angin kencang)
+  windSpeed: 2,      // kecepatan goyangan
+  gravity: 0.7,      // jubah yang terangkat ditarik turun (0 = bentuk asli model, 1 = jatuh penuh)
+};
 
 const BG = new THREE.Color('#0b0c10');
 const CAM_Y = 4;
@@ -289,7 +307,7 @@ function makeBlackHoleGlow(R: number) {
         float thick = mix(0.055, 0.085, w);
         float ring = exp(-pow((d - 1.0 - thick * 0.6) / thick, 2.0)) * side;
         float photon = exp(-pow((d - 1.01) / 0.012, 2.0)) * 0.9;
-        float halo = exp(-max(d - 1.0, 0.0) * 1.0) * step(1.0, d) * (0.2 + 0.08 * w);
+        float halo = exp(-max(d - 0.01, 0.0) * 9.9) * step(1.0, d) * (0.2 + 0.2 * w);
         float outer = exp(-max(d - 1.0, 0.0) * 1.1) * 0.022;
         vec3 white = vec3(1.0);
         vec3 ice = vec3(0.62, 0.83, 0.95);
@@ -499,12 +517,14 @@ function wobble(t: number, a: number, b: number, c: number) {
  * Langit: bintang + nebula di lapisan paling belakang (kubah besar di sekeliling kamera).
  * ------------------------------------------------------------------ */
 const SKY = {
-  stars: 1.0,          // kecerahan bintang
-  starDensity: 0.5,    // kepadatan bintang kecil (0–1)
+  stars: 1.5,          // kecerahan bintang
+  starDensity: 0.9,    // kepadatan bintang kecil (0–1)
   nebula: 1.0,         // kekuatan nebula
-  nebulaScale: 2.2,    // ukuran awan nebula (kecil = awan besar)
-  colorA: '#3d6a8f',   // warna nebula 1 (biru es gelap)
-  colorB: '#4a3566',   // warna nebula 2 (ungu gelap)
+  nebulaScale: 2.6,    // ukuran awan nebula (kecil = awan besar)
+  colorA: '#9c0000',   // pendar biru di sekitar bintang terang
+  colorB: '#6b4a36',   // gumpalan debu cokelat
+  colorC: '#273511',   // awan dasar (biru-ungu gelap)
+  colorD: '#770808',   // serat awan krem
 };
 
 function makeSky() {
@@ -521,6 +541,8 @@ function makeSky() {
       uNebScale: { value: SKY.nebulaScale },
       uColA: { value: new THREE.Color(SKY.colorA) },
       uColB: { value: new THREE.Color(SKY.colorB) },
+      uColC: { value: new THREE.Color(SKY.colorC) },
+      uColD: { value: new THREE.Color(SKY.colorD) },
       uBhDir: { value: new THREE.Vector3(0, 0, -1) }, // arah black hole (diisi di startScene)
       uBhAng: { value: 0.28 },                         // jari-jari sudut black hole (radian)
       uLens: { value: BLACK_HOLE.lensing },
@@ -534,7 +556,7 @@ function makeSky() {
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime, uStars, uDensity, uNebula, uNebScale;
-      uniform vec3 uColA, uColB;
+      uniform vec3 uColA, uColB, uColC, uColD;
       uniform vec3 uBhDir;
       uniform float uBhAng, uLens, uTwist;
       varying vec3 vDir;
@@ -592,22 +614,42 @@ function makeSky() {
         vec3 dir = lens(dir0, mag);
         float up = smoothstep(-0.01, 0.12, dir0.y); // pudar ke arah horizon
 
-        // nebula: dua lapis awan berwarna, dibuat tipis & bergaris
+        // nebula: koordinatnya dipelintir dulu supaya awannya bergumpal & berserat
         vec3 q = dir * uNebScale + vec3(0.0, 0.0, uTime * 0.004);
-        float n1 = fbm(q);
-        float n2 = fbm(q * 1.7 + vec3(5.2, 1.3, 2.8));
-        float cloudA = smoothstep(0.38, 0.8, n1);
-        float cloudB = smoothstep(0.42, 0.85, n2) * (1.0 - cloudA * 0.5);
-        float dust = smoothstep(0.35, 0.75, fbm(q * 3.1 + 9.0)); // serat gelap di dalam awan
-        vec3 neb = (uColA * cloudA * 1.1 + uColB * cloudB * 0.9) * (0.55 + 0.45 * dust);
+        vec3 warp = vec3(fbm(q * 1.4), fbm(q * 1.4 + 5.2), fbm(q * 1.4 + 9.7)) - 0.5;
+        vec3 w = q + warp * 1.8;
+        float cloudA = smoothstep(0.34, 0.74, fbm(w));                       // awan dasar
+        float clump = smoothstep(0.47, 0.72, fbm(w * 2.1 + 3.3));            // debu cokelat
+        float ridge = 1.0 - abs(fbm(w * 3.2 + 11.0) * 2.0 - 1.0);
+        float fil = pow(clamp(ridge, 0.0, 1.0), 9.0);                        // serat tipis
+        float lane = smoothstep(0.52, 0.66, fbm(w * 2.7 + 21.0));            // lajur gelap
+        vec3 neb = uColC * cloudA * 1.2
+                 + uColB * clump * 1.1
+                 + uColD * fil * (cloudA * 0.6 + clump * 0.5);
+        // pendar biru di beberapa titik (awan yang diterangi bintang muda di dalamnya)
+        float glowStar = 0.0;
+        vec3 core[3];
+        core[0] = normalize(vec3(-0.50, 0.20, -0.84));
+        core[1] = normalize(vec3(0.56, 0.25, -0.79));
+        core[2] = normalize(vec3(0.12, 0.62, -0.77));
+        for (int i = 0; i < 3; i++) {
+          float d = length(dir + warp * 0.12 - core[i]);
+          neb += uColA * exp(-d * d * 38.0) * (0.25 + 1.1 * smoothstep(0.35, 0.75, fbm(w * 4.0)));
+          float ds = length(dir - core[i]);
+          glowStar += exp(-ds * ds * 260000.0) * 2.5 + exp(-ds * ds * 9000.0) * 0.35;
+        }
+        neb *= 1.0 - lane * 0.82; // lajur debu menutupi cahaya di belakangnya
 
         float s = starLayer(dir, 260.0, 0.18 * uDensity * 2.0, 0.09)   // bintang kecil, banyak
                 + starLayer(dir, 90.0, 0.06, 0.07) * 1.6                // bintang terang, jarang
-                + starLayer(dir, 160.0, 0.1, 0.08) * cloudA * 1.5;      // lebih rapat di dalam nebula
-        vec3 starCol = mix(vec3(0.75, 0.86, 1.0), vec3(1.0), 0.5);
+                + starLayer(dir, 160.0, 0.1, 0.08) * cloudA * 1.5       // lebih rapat di dalam nebula
+                + starLayer(dir, 420.0, 0.22 * uDensity, 0.1) * 0.7     // debu bintang halus
+                + starLayer(dir, 45.0, 0.035, 0.055) * 2.4;             // beberapa bintang besar
+        // warna bintang bervariasi: kebiruan sampai kekuningan
+        vec3 starCol = mix(vec3(0.68, 0.82, 1.0), vec3(1.0, 0.88, 0.68), noise(dir * 70.0));
 
         // bintang di dekat tepi diperkuat (lensa mengumpulkan cahayanya), nebula tidak
-        vec3 col = (neb * uNebula + starCol * s * uStars * mag) * up;
+        vec3 col = (neb * uNebula + starCol * (s + glowStar) * uStars * mag) * up;
         gl_FragColor = vec4(col, 1.0);
         #include <colorspace_fragment>
       }`,
@@ -710,23 +752,29 @@ export function startScene(canvas: HTMLCanvasElement) {
       totalEmissiveRadiance += vec3(0.75, 0.88, 1.0) * rimL * 0.8;`
     );
   };
+  const KING_SINK = 2; // seberapa dalam bidak tenggelam di air (tinggi bidak 50; 0 = di atas air)
+  // warna tiap bidak diatur di `color`
   const KINGS = [
-    { x: -20, z: -150, h: 50 },
-    { x: 20, z: -150, h: 50 },
-    { x: -58, z: -175, h: 50 },
-    { x: 58, z: -175, h: 50 },
-    { x: -94, z: -200, h: 50 },
-    { x: 94, z: -200, h: 50 },
+    { x: -20, z: -150, h: 50, color: '#000000' }, // tengah kiri
+    { x: 20, z: -150, h: 50, color: '#868686' }, // tengah kanan
+    { x: -58, z: -175, h: 50, color: '#868686' }, // kedua dari kiri
+    { x: 58, z: -175, h: 50, color: '#000000' }, // kedua dari kanan
+    { x: -94, z: -200, h: 50, color: '#000000' }, // paling kiri
+    { x: 94, z: -200, h: 50, color: '#868686' }, // paling kanan
   ];
   const kingGroups = KINGS.map((k) => {
     const g = new THREE.Group();
+    // salinan material per bidak; cahaya tepinya ikut disalin manual
+    const mat = kingMat.clone();
+    mat.color.set(k.color);
+    mat.onBeforeCompile = kingMat.onBeforeCompile;
     [lathe, ...parts].forEach((geo) => {
-      const m = new THREE.Mesh(geo, kingMat);
+      const m = new THREE.Mesh(geo, mat);
       m.castShadow = true;
       g.add(m);
     });
     g.scale.setScalar(k.h / 260);
-    g.position.set(k.x, 0, k.z);
+    g.position.set(k.x, -KING_SINK, k.z);
     g.rotation.y = -0.25 * Math.sign(k.x); // salib sedikit menghadap ke tengah agar terasa 3D
     scene.add(g);
     return { g, k };
@@ -760,6 +808,80 @@ export function startScene(canvas: HTMLCanvasElement) {
   scene.add(shadowPlane);
   const wu = (water.material as THREE.ShaderMaterial).uniforms;
 
+  /* Karakter: dimuat belakangan supaya latar tampil dulu. Gagal dimuat → latar tetap jalan. */
+  const hero = new THREE.Group();
+  hero.position.z = -HERO.dist;
+  hero.position.y = -HERO.sink;
+  hero.rotation.y = HERO.turn;
+  scene.add(hero);
+
+  /* Rambut menyatu dengan tekstur badan, jadi diwarnai lewat shader:
+   * hanya piksel di area kepala yang bukan warna kulit. */
+  const hairUniforms = {
+    uHair: { value: new THREE.Color(HERO.hair) },
+    uHairY: { value: 0 }, // tinggi dunia tempat area rambut dimulai
+  };
+  /* Angin pada jubah: bukan simulasi kain, hanya menggeser titik-titik di belakang badan.
+   * Makin ke bawah & makin jauh dari badan, makin lebar goyangannya. */
+  const windUniforms = {
+    uTime: { value: 0 },
+    uWind: { value: HERO.wind },
+    uFeet: { value: new THREE.Vector3() },
+    uTall: { value: HERO.height },
+    uGravity: { value: HERO.gravity },
+    uFwd: { value: new THREE.Vector3(Math.cos(HERO.turn), 0, -Math.sin(HERO.turn)) }, // arah hadap
+  };
+
+  function paintHair(shader: THREE.WebGLProgramParametersWithUniforms) {
+    Object.assign(shader.uniforms, hairUniforms, windUniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        'void main() {',
+        'uniform float uTime, uWind, uTall, uGravity;\nuniform vec3 uFeet, uFwd;\nvarying float vHeroY;\nvoid main() {',
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec4 wp = modelMatrix * vec4(transformed, 1.0);
+        vHeroY = wp.y;
+        vec3 rel = (wp.xyz - uFeet) / uTall;              // posisi relatif terhadap tinggi badan
+        vec3 side = vec3(-uFwd.z, 0.0, uFwd.x);
+        float behind = smoothstep(0.02, 0.14, -dot(rel, uFwd));
+        float low = smoothstep(0.62, 0.2, rel.y) * smoothstep(0.03, 0.14, rel.y); // telapak diam
+        // gravitasi: kain yang menjauh dari sumbu badan ditarik merapat, lalu turun
+        float radius = max(length(rel.xz), 0.001);
+        float fall = max(radius - 0.09, 0.0) * behind * smoothstep(0.66, 0.46, rel.y) * uGravity;
+        wp.xz -= rel.xz / radius * fall * uTall;
+        wp.y -= min(fall * 0.6, rel.y * 0.5) * uTall;
+        float w = behind * low * uWind * uTall;
+        float phase = rel.y * 9.0 + dot(rel, side) * 7.0;
+        wp.xyz -= uFwd * w * (0.012 + 0.018 * sin(uTime * 1.9 + phase));
+        wp.xyz += side * w * 0.022 * sin(uTime * 1.3 + phase * 0.8);
+        gl_Position = projectionMatrix * viewMatrix * wp;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('void main() {', 'uniform vec3 uHair;\nuniform float uHairY;\nvarying float vHeroY;\nvoid main() {')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        float skin = smoothstep(1.25, 1.6, diffuseColor.r / max(diffuseColor.b, 0.001))
+                   * smoothstep(0.08, 0.2, diffuseColor.r);
+        float hairMask = step(uHairY, vHeroY) * (1.0 - skin);
+        float strand = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)); // sisakan guratan helai
+        diffuseColor.rgb = mix(diffuseColor.rgb, uHair * (0.6 + strand), hairMask);`,
+      );
+  }
+
+  function placeHero() {
+    const halfW = HERO.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect;
+    const portrait = camera.aspect < 0.9;
+    hero.position.x = halfW * HERO.side;
+    hero.scale.setScalar(portrait ? 0.7 : 1);
+    windUniforms.uFeet.value.copy(hero.position);
+    windUniforms.uTall.value = HERO.height * hero.scale.y;
+    hairUniforms.uHairY.value = hero.position.y + HERO.height * hero.scale.y * HERO.hairFrom;
+  }
+
   /* Ukuran & kamera responsif */
   let pitch = 0;
   function resize() {
@@ -779,6 +901,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     const halfV = THREE.MathUtils.degToRad(camera.fov / 2);
     pitch = Math.atan((0.5 - HORIZON_FROM_TOP) * 2 * Math.tan(halfV));
     camera.updateProjectionMatrix();
+    placeHero();
     // ukuran partikel dalam piksel = ukuran dunia × uScale / jarak
     au.uScale.value = (h * renderer.getPixelRatio()) / (2 * Math.tan(halfV));
     const rt = (water as unknown as { getRenderTarget(): THREE.WebGLRenderTarget }).getRenderTarget();
@@ -801,6 +924,7 @@ export function startScene(canvas: HTMLCanvasElement) {
       wobble(ws, 0.37, 0.83, 1.51) * WIGGLE.roll * deg,
     );
     au.uTime.value = t;
+    windUniforms.uTime.value = t * HERO.windSpeed;
     skyU.uTime.value = t;
     glow.quaternion.copy(camera.quaternion);
     horizon.quaternion.copy(camera.quaternion);
@@ -825,6 +949,26 @@ export function startScene(canvas: HTMLCanvasElement) {
     if (motion.matches) frame(); // satu frame statis
     else loop();
   }
+
+  new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .loadAsync(HERO.url)
+    .then(({ scene: model }) => {
+      if (signal.aborted) return;
+      // samakan tinggi & taruh telapak kaki tepat di permukaan air
+      const box = new THREE.Box3().setFromObject(model);
+      const k = HERO.height / (box.max.y - box.min.y);
+      model.scale.multiplyScalar(k);
+      model.position.y -= box.min.y * k;
+      model.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.castShadow = true;
+        (o.material as THREE.Material).onBeforeCompile = paintHair;
+      });
+      hero.add(model);
+      if (motion.matches) frame();
+    })
+    .catch((err) => console.warn('[scene3d] karakter gagal dimuat', err));
 
   resize();
   frame();

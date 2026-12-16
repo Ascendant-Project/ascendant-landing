@@ -130,7 +130,7 @@
     z-index: -1;
     pointer-events: none;
     background: #000;
-    opacity: 0;
+    opacity: 0.2; /* lapisan hitam di layar pembuka, sebelum diklik (0–1) */
     transition: opacity 1.8s var(--ease-solemn);
   }
   .stage[data-state="menu"] .dimmer,
