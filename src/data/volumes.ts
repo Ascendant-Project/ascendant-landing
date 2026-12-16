@@ -36,7 +36,7 @@ export const VOLUMES: Volume[] = [
   {
     slug: 'arc-2',
     numeral: 'II',
-    title: 'a Tale for a pale princess and the bright prince',
+    title: 'a Tale for a pale prince and the bright princess',
     chapters: [
       { slug: 'phase-1', no: 1, title: 'A Prince’s Dilemma' },
       { slug: 'phase-2', no: 2, title: 'A Promise Before the Crown' },
