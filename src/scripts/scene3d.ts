@@ -8,6 +8,7 @@ import { pageSignal } from './page';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { withBase } from '../lib/url';
 
 /* Karakter di layar judul. Model sudah dioptimalkan untuk web (public/models). */
@@ -500,6 +501,112 @@ function makeAura(kings: { x: number; z: number; h: number }[]) {
   return pts;
 }
 
+/* ------------------------------------------------------------------
+ * Pedang tertancap berserakan di air.
+ * ------------------------------------------------------------------ */
+const SWORDS = {
+  count: 150,        // jumlah pedang (0 = mati)
+  size: 3.6,        // panjang rata-rata (tinggi karakter = HERO.height)
+  color: '#0f0f0f', // warna besi
+  metalness: 0.95,  // sifat logam (0 = plastik, 1 = logam penuh)
+  roughness: 0.2,   // kekasaran (0 = seperti cermin, 1 = doff)
+  shine: 1.0,       // kekuatan pantulan cahaya
+  tilt: 0.35,       // kemiringan maksimal (radian; 0 = tegak semua)
+  sink: 0.2,        // porsi panjang yang terbenam di air (0–1)
+  near: 14,         // jarak pedang terdekat dari kamera
+  far: 170,         // jarak pedang terjauh
+  clear: 1.2,       // setengah lebar area yang benar-benar kosong di tengah (diukur di jarak karakter)
+  thin: 0.7,       // makin ke tengah makin jarang (1 = merata, makin kecil = tengah makin sepi)
+  seed: 9,          // ganti angkanya untuk susunan acak yang lain
+};
+
+/** Bilah berpenampang belah ketupat: punggung tengahnya membuat dua sisi memantulkan beda terang. */
+function makeBlade(half: number, bend: number, len: number) {
+  const rows = Array.from({ length: 11 }, (_, i) => {
+    const s = i / 10;
+    const y = 2 * s * (1 - s) * len * 0.3 + s * s * len;
+    const x = (1 - s) * (1 - s) * bend + 2 * s * (1 - s) * bend * 0.2;
+    const w = 2 * s * (1 - s) * half + s * s * half;
+    // keliling penampang: tepi kiri, punggung depan, tepi kanan, punggung belakang
+    return [[x - w, y, 0], [x, y, w * 0.4], [x + w, y, 0], [x, y, -w * 0.4]];
+  });
+  const pos: number[] = [];
+  for (let i = 0; i < rows.length - 1; i++) {
+    for (let k = 0; k < 4; k++) {
+      const a = rows[i][k], b = rows[i][(k + 1) % 4], c = rows[i + 1][(k + 1) % 4], d = rows[i + 1][k];
+      pos.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  geo.computeVertexNormals(); // tanpa indeks → tiap bidang tetap tegas
+  return geo;
+}
+
+/** Satu pedang: ujung bilah di y = 0, pangkal gagang di y ≈ 1. */
+function makeSwordGeometry(kind: number) {
+  // [lebar bilah, lengkungan, lebar pelindung, panjang bilah]
+  const [bw, bend, gw, len] = [
+    [0.075, 0, 0.28, 0.72], // pedang lurus
+    [0.13, 0, 0.36, 0.7],   // pedang besar
+    [0.06, 0.09, 0.11, 0.73], // pedang lengkung
+    [0.034, 0, 0.19, 0.76], // rapier
+  ][kind];
+  const blade = makeBlade(bw / 2, bend, len);
+  const parts = [
+    blade,
+    new THREE.BoxGeometry(gw, 0.028, 0.045).translate(0, len + 0.012, 0),
+    new THREE.CylinderGeometry(0.018, 0.021, 0.2, 8).translate(0, len + 0.12, 0),
+    new THREE.OctahedronGeometry(0.036).translate(0, len + 0.245, 0),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  return mergeGeometries(parts);
+}
+
+/** Lingkungan khusus untuk dipantulkan pedang. Logam tanpa ini terlihat gelap dan polos. */
+function makeSwordEnv(renderer: THREE.WebGLRenderer) {
+  const env = new THREE.Scene();
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(10, 48, 32),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vec3 d = normalize(vDir);
+          float az = atan(d.x, d.z);
+          vec3 col = mix(vec3(0.01, 0.012, 0.018), vec3(0.12, 0.17, 0.27), smoothstep(-0.2, 0.9, d.y));
+          col += vec3(0.75, 0.88, 1.0) * exp(-pow((d.y - 0.03) / 0.07, 2.0)) * 1.6;     // horizon
+          float strips = pow(max(sin(az * 5.0 + 0.6), 0.0), 14.0) * smoothstep(-0.1, 0.15, d.y)
+                       * (1.0 - smoothstep(0.45, 0.8, d.y));
+          col += vec3(0.9, 0.95, 1.0) * strips * 2.2;                                    // bilah cahaya
+          col += vec3(1.0, 0.82, 0.55) * pow(max(dot(d, normalize(vec3(0.7, 0.35, 0.6))), 0.0), 24.0) * 1.5; // kilau hangat
+          gl_FragColor = vec4(col, 1.0);
+        }`,
+    }),
+  );
+  env.add(dome);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const texture = pmrem.fromScene(env, 0.01).texture;
+  pmrem.dispose();
+  dome.geometry.dispose();
+  dome.material.dispose();
+  return texture;
+}
+
+/** Acak yang bisa diulang, supaya susunannya sama setiap halaman dibuka. */
+function seeded(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /* Goyangan kamera (seperti kamera dipegang tangan). Satuan: derajat. */
 const WIGGLE = {
   yaw: 0.35,   // tengok kiri-kanan
@@ -780,6 +887,65 @@ export function startScene(canvas: HTMLCanvasElement) {
     return { g, k };
   });
 
+  /* Pedang: satu InstancedMesh per bentuk supaya ringan walau jumlahnya banyak */
+  const swordMat = new THREE.MeshStandardMaterial({
+    color: SWORDS.color,
+    metalness: SWORDS.metalness,
+    roughness: SWORDS.roughness,
+    envMap: makeSwordEnv(renderer),
+    envMapIntensity: SWORDS.shine,
+  });
+  swordMat.onBeforeCompile = kingMat.onBeforeCompile; // cahaya tepi yang sama dengan bidak
+  const rand = seeded(SWORDS.seed);
+  // Disebar merata: kiri & kanan sama banyak, tiap pedang dapat "jatah" jarak sendiri,
+  // dan posisi mendatarnya memakai deret rasio emas supaya tidak menggerombol.
+  const perSide = Math.ceil(SWORDS.count / 2);
+  const swords = Array.from({ length: SWORDS.count }, (_, i) => {
+    const side = i % 2 ? 1 : -1;
+    const j = i >> 1;
+    const v = (j + 0.15 + rand() * 0.7) / perSide;          // lapis jarak
+    return {
+      kind: j % 4,
+      side,
+      u: (j * 0.618034 + (side > 0 ? 0.5 : 0) + rand() * 0.08) % 1, // 0 = tengah, 1 = tepi layar
+      d: SWORDS.near + v * (SWORDS.far - SWORDS.near),
+      len: SWORDS.size * (0.75 + rand() * 0.5),
+      rx: (rand() - 0.5) * SWORDS.tilt * 1.2,
+      ry: (rand() - 0.5) * 2.2,
+      rz: (rand() - 0.5) * SWORDS.tilt * 2,
+    };
+  });
+  const swordMeshes = [0, 1, 2, 3].map((kind) => {
+    const list = swords.filter((s) => s.kind === kind);
+    const mesh = new THREE.InstancedMesh(makeSwordGeometry(kind), swordMat, list.length);
+    mesh.castShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return { mesh, list };
+  });
+
+  /** Disebar mengikuti lebar pandangan, jadi tetap terlihat di layar lebar maupun HP. */
+  function placeSwords(halfTan: number) {
+    const o = new THREE.Object3D();
+    swordMeshes.forEach(({ mesh, list }) => {
+      list.forEach((s, i) => {
+        const z = -s.d;
+        // tidak ada batas tegas: pedang makin jarang saat mendekati tengah
+        const minX = (SWORDS.clear * s.d) / HERO.dist + 0.6;
+        const maxX = Math.max(1.1 * s.d * halfTan, minX + 2);
+        const x = s.side * (minX + Math.pow(s.u, SWORDS.thin) * (maxX - minX));
+        // yang jatuh di alas bidak disembunyikan (digeser malah jadi menumpuk di pinggirnya)
+        const onKing = kingGroups.some(({ g }) => Math.hypot(x - g.position.x, z - g.position.z) < 11);
+        o.position.set(x, -s.len * SWORDS.sink, z);
+        o.rotation.set(s.rx, s.ry, s.rz);
+        o.scale.setScalar(onKing ? 0 : s.len);
+        o.updateMatrix();
+        mesh.setMatrixAt(i, o.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    });
+  }
+
   /* Partikel aura */
   const aura = makeAura(KINGS);
   scene.add(aura);
@@ -902,6 +1068,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     pitch = Math.atan((0.5 - HORIZON_FROM_TOP) * 2 * Math.tan(halfV));
     camera.updateProjectionMatrix();
     placeHero();
+    placeSwords(Math.tan(halfV) * aspect);
     // ukuran partikel dalam piksel = ukuran dunia × uScale / jarak
     au.uScale.value = (h * renderer.getPixelRatio()) / (2 * Math.tan(halfV));
     const rt = (water as unknown as { getRenderTarget(): THREE.WebGLRenderTarget }).getRenderTarget();
