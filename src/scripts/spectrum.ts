@@ -5,6 +5,7 @@
  */
 import { getAnalyser } from './music';
 import { pageSignal } from './page';
+import { isBackgroundPaused, onBackgroundChange } from './background';
 import { onSpectrumStyle, type SpectrumStyle } from './spectrum-settings';
 
 export const SPECTRUM = {
@@ -223,7 +224,7 @@ export function startSpectrum(canvas: HTMLCanvasElement) {
   function run() {
     cancelAnimationFrame(raf);
     if (document.hidden) return;
-    if (motion.matches) {
+    if (motion.matches || isBackgroundPaused()) {
       // tanpa animasi: satu gambar tenang
       energy.fill(SPECTRUM.idle * 0.6);
       smoothShape();
@@ -234,14 +235,15 @@ export function startSpectrum(canvas: HTMLCanvasElement) {
   resize();
   onSpectrumStyle('main', (s) => {
     style = s;
-    if (motion.matches) draw(0);
+    if (motion.matches || isBackgroundPaused()) draw(0);
   });
   run();
   addEventListener('resize', () => {
     resize();
-    if (motion.matches) draw(0);
+    if (motion.matches || isBackgroundPaused()) draw(0);
   }, { signal });
   motion.addEventListener('change', run, { signal });
+  onBackgroundChange(run, signal);
   document.addEventListener('visibilitychange', run, { signal });
   signal.addEventListener('abort', () => cancelAnimationFrame(raf));
 }

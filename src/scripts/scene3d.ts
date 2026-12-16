@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { pageSignal } from './page';
+import { isBackgroundPaused, onBackgroundChange } from './background';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -789,7 +790,7 @@ function makeSky() {
 }
 
 /* ------------------------------------------------------------------ */
-export function startScene(canvas: HTMLCanvasElement) {
+export function startScene(canvas: HTMLCanvasElement, onProgress?: (p: number) => void) {
   const signal = pageSignal();
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -1140,13 +1141,14 @@ export function startScene(canvas: HTMLCanvasElement) {
   function run() {
     cancelAnimationFrame(raf);
     if (document.hidden) return;
-    if (motion.matches) frame(); // satu frame statis
+    if (motion.matches || isBackgroundPaused()) frame(); // satu frame statis
     else loop();
   }
 
   new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync(HERO.url)
+    // sebagian server tidak mengirim ukuran file → pakai perkiraan ukuran model
+    .loadAsync(HERO.url, (e) => onProgress?.(Math.min(0.95, e.loaded / (e.total || 740000))))
     .then(({ scene: model }) => {
       if (signal.aborted) return;
       // samakan tinggi & taruh telapak kaki tepat di permukaan air
@@ -1160,9 +1162,13 @@ export function startScene(canvas: HTMLCanvasElement) {
         (o.material as THREE.Material).onBeforeCompile = paintHair;
       });
       hero.add(model);
-      if (motion.matches) frame();
+      frame(); // gambar dulu (shader disiapkan) baru layar loading dibuka
+      onProgress?.(1);
     })
-    .catch((err) => console.warn('[scene3d] karakter gagal dimuat', err));
+    .catch((err) => {
+      console.warn('[scene3d] karakter gagal dimuat', err);
+      onProgress?.(1);
+    });
 
   resize();
   frame();
@@ -1170,9 +1176,10 @@ export function startScene(canvas: HTMLCanvasElement) {
   run();
   addEventListener('resize', () => {
     resize();
-    if (motion.matches) frame();
+    if (motion.matches || isBackgroundPaused()) frame();
   }, { signal });
   motion.addEventListener('change', run, { signal });
+  onBackgroundChange(run, signal);
   document.addEventListener('visibilitychange', run, { signal });
   // halaman diganti: hentikan render & lepaskan konteks WebGL
   signal.addEventListener('abort', () => {

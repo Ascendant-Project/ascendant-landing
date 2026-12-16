@@ -1177,6 +1177,9 @@ html:has(.reader) {
   .prose-novel p {
     margin-block: 0 1em;
   }
+  /* perataan paragraf (pengaturan baca) */
+  [data-reader-align="justify"] .prose-novel p { text-align: justify; }
+  [data-reader-align="center"] .prose-novel p { text-align: center; }
   /* huruf awal bab: besar, emas, gaya judul */
   .prose-novel > p:first-of-type::first-letter {
     float: left;
@@ -1187,6 +1190,14 @@ html:has(.reader) {
     line-height: 0.82;
     color: var(--color-gold);
     text-shadow: 0 0 14px rgb(201 165 92 / 0.25);
+  }
+  /* huruf awal yang besar tidak cocok dengan rata tengah: dikembalikan jadi huruf biasa */
+  [data-reader-align="center"] .prose-novel > p:first-of-type::first-letter {
+    float: none;
+    margin: 0;
+    font: inherit;
+    color: inherit;
+    text-shadow: none;
   }
   .prose-novel em { font-style: italic; }
   .prose-novel strong { font-weight: 600; color: var(--color-bone); }
@@ -1309,3 +1320,26 @@ html:has(.reader) {
     .chapter-head .title-rule { animation: none; opacity: 1; }
   }
 }
+
+/* ---------- Loading scene 3D ---------- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none; /* hanya tampil bila ada WebGL; tanpa skrip halaman tidak tertutup */
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: #0b0c10;
+  color: #e8e2d0;
+  font-family: var(--font-display);
+  letter-spacing: 0.3em;
+  transition: opacity 0.8s ease, visibility 0.8s;
+}
+html[data-webgl] .loader { display: flex; }
+.loader[data-done] { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-pct { font-size: 1.5rem; font-variant-numeric: tabular-nums; padding-left: 0.3em; }
+.loader-track { width: min(16rem, 60vw); height: 1px; background: rgb(232 226 208 / 0.15); }
+.loader-fill { height: 100%; background: rgb(214 232 248 / 0.85); transform: scaleX(0); transform-origin: left; }
+html[data-bg-paused] .fog { animation-play-state: paused; }

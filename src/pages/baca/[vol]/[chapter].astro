@@ -71,6 +71,15 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
     ],
   },
   {
+    key: 'align',
+    label: 'reader.align',
+    options: [
+      { value: 'left', label: 'reader.align.left' },
+      { value: 'justify', label: 'reader.align.justify' },
+      { value: 'center', label: 'reader.align.center' },
+    ],
+  },
+  {
     key: 'width',
     label: 'reader.width',
     options: [
@@ -82,7 +91,7 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
 ];
 ---
 
-<BaseLayout title={`${label(chapter)} · ${chapter.title} — ${SITE.title}`}>
+<BaseLayout title={`${[label(chapter), chapter.title].filter(Boolean).join(' · ')} — ${SITE.title}`}>
   <!-- Terapkan pengaturan baca sebelum teks tampil, supaya ukuran huruf tidak "melompat". -->
   <script is:inline>
     try {
@@ -92,6 +101,7 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
       d.readerFont = p.font || 'garamond';
       d.readerLh = p.lh || 'normal';
       d.readerWidth = p.width || 'normal';
+      d.readerAlign = p.align || 'left';
     } catch (e) {}
   </script>
 
@@ -129,7 +139,7 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
           <p class="chapter-label">
             <span data-i18n={chapterLabelKey(chapter)}>{t(chapterLabelKey(chapter))}</span>{num(chapter)}
           </p>
-          <h1 class="chapter-heading">{chapter.title}</h1>
+          <h1 class="chapter-heading">{chapter.title || label(chapter)}</h1>
           <div class="title-rule" aria-hidden="true"></div>
         </header>
 

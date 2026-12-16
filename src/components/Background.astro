@@ -17,11 +17,22 @@ import ChessScene from './ChessScene.astro';
   <canvas class="spectrum-canvas" data-spectrum></canvas>
 </div>
 
+<!-- layar loading selama scene 3D disiapkan -->
+<div class="loader" data-loader role="status">
+  <span class="loader-pct" data-loader-pct>0%</span>
+  <div class="loader-track"><div class="loader-fill" data-loader-bar></div></div>
+</div>
+
 <script>
   import { startAsh } from '../scripts/ash';
   import { startSpectrum } from '../scripts/spectrum';
   import { onPage } from '../scripts/page';
+  import { startLoader } from '../scripts/loader';
+  import { setBackgroundPaused } from '../scripts/background';
   onPage(() => {
+  // halaman daftar bab: latar cukup gambar diam; halaman judul: bergerak
+  setBackgroundPaused(!!document.querySelector('[data-read]'));
+
   const canvas = document.querySelector<HTMLCanvasElement>('[data-ash]');
   if (canvas) startAsh(canvas);
 
@@ -30,12 +41,21 @@ import ChessScene from './ChessScene.astro';
 
   // Scene 3D dimuat terpisah (Three.js) hanya jika WebGL tersedia.
   const sceneCanvas = document.querySelector<HTMLCanvasElement>('[data-scene3d]');
+  const screen = document.querySelector<HTMLElement>('[data-loader]');
+  if (screen && !document.documentElement.dataset.webgl) screen.dataset.done = 'true';
   if (sceneCanvas && document.documentElement.dataset.webgl) {
+    const loader = screen && startLoader(screen);
+    loader?.set(0.1);
     import('../scripts/scene3d')
-      .then((m) => m.startScene(sceneCanvas))
+      .then((m) => {
+        loader?.set(0.4);
+        // halaman sudah diganti selagi Three.js dimuat → jangan jalankan scene di latar
+        if (sceneCanvas.isConnected) m.startScene(sceneCanvas, (p) => loader?.set(0.4 + p * 0.6));
+      })
       .catch((err) => {
         console.warn('[scene3d] gagal, memakai latar SVG', err);
         delete document.documentElement.dataset.webgl;
+        loader?.set(1);
       });
   }
   });

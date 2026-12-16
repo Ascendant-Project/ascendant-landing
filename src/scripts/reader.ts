@@ -15,9 +15,9 @@ import { LAST_KEY } from './read-screen';
 
 const PREF_KEY = 'ascendant:reader';
 const posKey = (id: string) => `ascendant:pos:${id}`;
-type Prefs = Record<'size' | 'font' | 'lh' | 'width', string>;
-const DEFAULT_PREFS: Prefs = { size: 'm', font: 'garamond', lh: 'normal', width: 'normal' };
-const ATTR: Record<keyof Prefs, string> = { size: 'readerSize', font: 'readerFont', lh: 'readerLh', width: 'readerWidth' };
+type Prefs = Record<'size' | 'font' | 'lh' | 'width' | 'align', string>;
+const DEFAULT_PREFS: Prefs = { size: 'm', font: 'garamond', lh: 'normal', width: 'normal', align: 'left' };
+const ATTR: Record<keyof Prefs, string> = { size: 'readerSize', font: 'readerFont', lh: 'readerLh', width: 'readerWidth', align: 'readerAlign' };
 
 export function initReader(root: HTMLElement) {
   const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

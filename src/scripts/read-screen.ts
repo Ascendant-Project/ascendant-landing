@@ -112,7 +112,8 @@ export function initReadScreen(stage: HTMLElement) {
         if (n >= 0) setActive(n, false);
         playSound('select');
         if ('soon' in el.dataset) {
-          const title = el.querySelector('.chapter-title')?.textContent ?? '';
+          // judul belum ada → pakai "Phase N"
+          const title = el.querySelector('.chapter-title')?.textContent?.trim() || el.querySelector('.chapter-no')?.textContent?.trim() || '';
           status.textContent = `${title} — ${tr('comingSoon')}`;
           return;
         }
@@ -172,7 +173,9 @@ export function initReadScreen(stage: HTMLElement) {
     const v = lists.findIndex((l) => l.contains(lastEl));
     showVolume(v, false);
     setActive(items.indexOf(lastEl), false);
-    lastEl.scrollIntoView({ block: 'center' });
+    // gulir daftarnya saja (scrollIntoView ikut menggeser seluruh halaman)
+    const gap = lastEl.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    scroller.scrollTop += gap - (scroller.clientHeight - lastEl.offsetHeight) / 2;
   } else {
     const saved = Number(localStorage.getItem(VOL_KEY));
     showVolume(Number.isInteger(saved) ? saved : 0, false);

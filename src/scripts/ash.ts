@@ -2,6 +2,7 @@
 type P = { x: number; y: number; r: number; vy: number; sway: number; phase: number; a: number; ember: boolean };
 
 import { pageSignal } from './page';
+import { isBackgroundPaused, onBackgroundChange } from './background';
 
 export function startAsh(canvas: HTMLCanvasElement) {
   const signal = pageSignal();
@@ -59,6 +60,7 @@ export function startAsh(canvas: HTMLCanvasElement) {
       ctx!.clearRect(0, 0, w, h);
       return;
     }
+    if (isBackgroundPaused()) return; // partikel berhenti di tempat
     last = performance.now();
     raf = requestAnimationFrame(frame);
   };
@@ -67,6 +69,7 @@ export function startAsh(canvas: HTMLCanvasElement) {
   run();
   addEventListener('resize', resize, { signal });
   motion.addEventListener('change', run, { signal });
+  onBackgroundChange(run, signal);
   document.addEventListener('visibilitychange', run, { signal });
   signal.addEventListener('abort', () => cancelAnimationFrame(raf));
 }

@@ -1,6 +1,8 @@
 import { playSound } from './sound';
 import { isMusicEnabled, setMusicEnabled, startMusic, startMusicOnLoad } from './music';
 import { go, pageSignal } from './page';
+import { setBackgroundPaused } from './background';
+import { startLoader } from './loader';
 import { applyLang, tr } from './i18n';
 import type { StringKey } from '../i18n/strings';
 
@@ -15,6 +17,8 @@ export function initTitleScreen(stage: HTMLElement) {
   const status = stage.querySelector<HTMLElement>('[data-status]')!;
   const musicBtn = stage.querySelector<HTMLButtonElement>('[data-music-toggle]')!;
   let index = 0;
+  const screen = stage.querySelector<HTMLElement>('[data-loader]');
+  const loading = () => !!screen && !screen.dataset.done;
   let lockUntil = performance.now() + 300; // cegah tekanan tombol yang sama langsung berpindah layar lagi
 
   // Datang dari halaman lain lewat "/#menu" (mis. tombol Kembali di halaman baca): langsung ke menu.
@@ -44,6 +48,7 @@ export function initTitleScreen(stage: HTMLElement) {
   /* ---------- Layar pembuka ---------- */
   function openMenu() {
     if (getState() !== 'splash' || performance.now() < lockUntil) return;
+    if (loading()) return;
     setState('menu');
     lockUntil = performance.now() + 300;
     playSound('select');
@@ -58,9 +63,10 @@ export function initTitleScreen(stage: HTMLElement) {
 
   /** Esc di menu utama → kembali ke layar pembuka ("Tekan tombol apa pun"). */
   function backToSplash() {
-    if (getState() !== 'menu' || performance.now() < lockUntil) return;
+    if (getState() !== 'menu' || performance.now() < lockUntil || loading()) return;
     if (document.querySelector('dialog[open]')) return; // Esc sedang dipakai menutup panel
     setState('splash');
+    setBackgroundPaused(false); // kembali ke layar judul: latar bergerak lagi
     stage.dataset.returned = 'true'; // tampilkan ajakan lebih cepat daripada saat pertama dibuka
     lockUntil = performance.now() + 400;
     playSound('back');
@@ -128,17 +134,28 @@ export function initTitleScreen(stage: HTMLElement) {
       if (n !== index) setActive(n, false);
     });
     el.addEventListener('click', (e) => {
+      if (loading()) return e.preventDefault();
       setActive(n, false);
       const action = el.dataset.action;
       if (action === 'read') {
         e.preventDefault();
         const href = (el as HTMLAnchorElement).href;
         playSound('select');
+        setBackgroundPaused(true);
         setState('leaving'); // tirai gelap; musik tetap berputar ke halaman berikutnya
         setTimeout(() => go(href), reduced() ? 0 : 750);
         return;
       }
       playSound('select');
+      // Dunia, Tokoh, Penulis: loading dulu, lalu latar dijeda (musik tetap jalan)
+      if (action !== 'pengaturan' && screen && document.documentElement.dataset.webgl) {
+        status.textContent = '';
+        startLoader(screen, () => {
+          setBackgroundPaused(true);
+          status.textContent = `${tr(el.dataset.labelKey as StringKey)} — ${tr('comingSoon')}`;
+        }).set(1);
+        return;
+      }
       stage.dispatchEvent(new CustomEvent('ascendant:open-panel', { detail: { panel: action }, bubbles: true }));
       // Panel yang belum dibuat: umumkan "segera hadir".
       if (!document.querySelector(`[data-panel="${action}"]`)) {
