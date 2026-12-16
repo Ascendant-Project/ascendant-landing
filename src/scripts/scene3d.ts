@@ -68,7 +68,7 @@ export const WATER = {
   choppy: 0.3,        // kekasaran permukaan (makin besar makin bergelombang)
   distort: 0.02,      // seberapa kuat pantulan bergoyang oleh riak
   streak: 0,      // pantulan memanjang/kabur vertikal di kejauhan (0 = cermin tajam)
-  fresnelMin: 0.08,   // kekuatan pantulan saat melihat lurus ke bawah
+  fresnelMin: 0.2,   // kekuatan pantulan saat melihat lurus ke bawah
   glint: 0.9,         // kilau tajam dari black hole di puncak riak
   glintSharp: 560,    // makin besar makin kecil & tajam titik kilaunya
   caustics: 0.35,     // pola cahaya bergerak di dasar (papan catur)
@@ -422,18 +422,38 @@ const AURA = {
   brightness: 2,    // kecerahan
 };
 
-function makeAura(kings: { x: number; z: number; h: number }[]) {
-  const n = AURA.count;
+/* Percikan cahaya kecil yang keluar dari permukaan air, terutama di dekat kamera. */
+const SPARKS = {
+  count: 900,         // jumlah titik (0 = mati)
+  nearKings: 0,       // tidak berkumpul di bidak
+  height: 6,          // naik setinggi ini lalu hilang
+  speed: 0.7,         // kecepatan naik
+  size: 0.05,         // ukuran titik
+  brightness: 2.2,    // kecerahan
+  sway: 0.25,         // goyangan ke samping
+  near: 14,           // jarak terdekat dari kamera
+  far: 150,           // jarak terjauh
+};
+
+function makeAura(
+  kings: { x: number; z: number; h: number }[],
+  cfg: typeof AURA & { sway?: number; near?: number; far?: number } = AURA,
+) {
+  const n = cfg.count;
   const base = new Float32Array(n * 3); // posisi dasar x, (fase naik), z
   const seed = new Float32Array(n * 4); // angka acak per partikel
   for (let i = 0; i < n; i++) {
     let x: number, z: number;
-    if (Math.random() < AURA.nearKings) {
+    if (Math.random() < cfg.nearKings) {
       const k = kings[i % kings.length];
       const ang = Math.random() * Math.PI * 2;
       const rad = (0.15 + Math.random() * 0.5) * k.h * 0.45;
       x = k.x + Math.cos(ang) * rad;
       z = k.z + Math.sin(ang) * rad;
+    } else if (cfg.near !== undefined && cfg.far !== undefined) {
+      const d = cfg.near + Math.random() * (cfg.far - cfg.near);
+      x = (Math.random() * 2 - 1) * d * 0.9; // melebar mengikuti lebar pandangan
+      z = -d;
     } else {
       x = (Math.random() * 2 - 1) * 170;
       z = -100 - Math.random() * 260;
@@ -453,13 +473,14 @@ function makeAura(kings: { x: number; z: number; h: number }[]) {
       uTime: { value: 0 },
       uSpread: { value: 1 },
       uScale: { value: 500 },
-      uHeight: { value: AURA.height },
-      uSpeed: { value: AURA.speed },
-      uSize: { value: AURA.size },
-      uBright: { value: AURA.brightness },
+      uHeight: { value: cfg.height },
+      uSpeed: { value: cfg.speed },
+      uSize: { value: cfg.size },
+      uBright: { value: cfg.brightness },
+      uSway: { value: cfg.sway ?? 1 },
     },
     vertexShader: /* glsl */ `
-      uniform float uTime, uSpread, uScale, uHeight, uSpeed, uSize;
+      uniform float uTime, uSpread, uScale, uHeight, uSpeed, uSize, uSway;
       attribute vec4 aSeed;
       varying float vAlpha;
       varying float vTint;
@@ -468,8 +489,8 @@ function makeAura(kings: { x: number; z: number; h: number }[]) {
         float life = fract(position.y + uTime * speed / uHeight); // 0 → 1 selama naik
         vec3 p = vec3(position.x * uSpread, life * uHeight * (0.6 + 0.4 * aSeed.y), position.z);
         // melayang berkelok sedikit ke samping
-        p.x += sin(uTime * (0.3 + aSeed.z * 0.4) + aSeed.w * 6.283) * (1.0 + 3.0 * life);
-        p.z += cos(uTime * (0.25 + aSeed.w * 0.3) + aSeed.z * 6.283) * (1.0 + 2.0 * life);
+        p.x += sin(uTime * (0.3 + aSeed.z * 0.4) + aSeed.w * 6.283) * (1.0 + 3.0 * life) * uSway;
+        p.z += cos(uTime * (0.25 + aSeed.w * 0.3) + aSeed.z * 6.283) * (1.0 + 2.0 * life) * uSway;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = uSize * (0.6 + aSeed.y * 0.8) * uScale / -mv.z;
@@ -950,6 +971,9 @@ export function startScene(canvas: HTMLCanvasElement) {
   const aura = makeAura(KINGS);
   scene.add(aura);
   const au = aura.material.uniforms;
+  const sparks = makeAura(KINGS, SPARKS);
+  scene.add(sparks);
+  const su = sparks.material.uniforms;
 
   /* Air + papan catur */
   const water = new Reflector(new THREE.PlaneGeometry(3200, 3200), {
@@ -966,7 +990,7 @@ export function startScene(canvas: HTMLCanvasElement) {
    * Menghadap ke atas, jadi tidak ikut muncul di render pantulan (dilihat dari bawah). */
   const shadowPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(700, 700),
-    new THREE.ShadowMaterial({ color: '#000000', opacity: 0.85 }),
+    new THREE.ShadowMaterial({ color: '#000000', opacity: 1.5 }),
   );
   shadowPlane.rotation.x = -Math.PI / 2;
   shadowPlane.position.set(0, 0.05, -200);
@@ -1059,6 +1083,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     const spread = THREE.MathUtils.clamp(aspect / 1.4, 0.55, 1);
     kingGroups.forEach(({ g, k }) => (g.position.x = k.x * spread));
     au.uSpread.value = spread;
+    su.uSpread.value = Math.min(1, aspect / 1.6); // layar potret: rapatkan
     const needHalfH = Math.atan((94 * spread + 8) / 200) + THREE.MathUtils.degToRad(3);
     const vFromH = 2 * Math.atan(Math.tan(needHalfH) / aspect);
     camera.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(vFromH), 38, 72);
@@ -1071,6 +1096,7 @@ export function startScene(canvas: HTMLCanvasElement) {
     placeSwords(Math.tan(halfV) * aspect);
     // ukuran partikel dalam piksel = ukuran dunia × uScale / jarak
     au.uScale.value = (h * renderer.getPixelRatio()) / (2 * Math.tan(halfV));
+    su.uScale.value = au.uScale.value;
     const rt = (water as unknown as { getRenderTarget(): THREE.WebGLRenderTarget }).getRenderTarget();
     const pr = renderer.getPixelRatio();
     rt.setSize(Math.round(w * pr * 0.85), Math.round(h * pr * 0.85));
@@ -1091,6 +1117,7 @@ export function startScene(canvas: HTMLCanvasElement) {
       wobble(ws, 0.37, 0.83, 1.51) * WIGGLE.roll * deg,
     );
     au.uTime.value = t;
+    su.uTime.value = t;
     windUniforms.uTime.value = t * HERO.windSpeed;
     skyU.uTime.value = t;
     glow.quaternion.copy(camera.quaternion);
