@@ -2,8 +2,9 @@
 import { SITE } from '../config';
 import { t, type StringKey } from '../i18n/strings';
 
-const items: { key: StringKey; action: string; href?: string }[] = [
+const items: { key: StringKey; action: string; href?: string; external?: boolean }[] = [
   { key: 'menu.read', action: 'read', href: SITE.readUrl },
+  { key: 'menu.wattpad', action: 'wattpad', href: SITE.wattpadUrl, external: true },
   { key: 'menu.world', action: 'dunia' },
   { key: 'menu.characters', action: 'tokoh' },
   { key: 'menu.author', action: 'penulis' },
@@ -23,6 +24,8 @@ const items: { key: StringKey; action: string; href?: string }[] = [
               role="menuitem"
               class="menu-item"
               href={item.href}
+              target={item.external ? '_blank' : undefined}
+              rel={item.external ? 'noopener noreferrer' : undefined}
               data-action={item.action}
               data-label-key={item.key}
               data-active={i === 0 ? 'true' : 'false'}

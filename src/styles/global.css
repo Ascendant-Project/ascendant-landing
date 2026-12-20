@@ -827,6 +827,30 @@
     color: rgb(232 228 218 / 0.7);
   }
 
+  .wattpad-link {
+    display: block;
+    width: fit-content;
+    margin: 0 auto 1.75rem;
+    padding: 0.6rem 1.4rem;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    color: var(--color-ash);
+    text-decoration: none;
+    border: 1px solid rgb(255 255 255 / 0.18);
+    border-radius: 9999px;
+    transition: color 200ms ease, border-color 200ms ease;
+  }
+  .wattpad-link:hover,
+  .wattpad-link:focus-visible {
+    color: var(--color-bone);
+    border-color: rgb(255 255 255 / 0.5);
+  }
+  .wattpad-link:focus-visible {
+    outline: 1px solid rgb(143 201 232 / 0.75);
+    outline-offset: 2px;
+  }
+
   .read-status {
     min-height: 1.5rem;
     margin-top: 0.5rem;

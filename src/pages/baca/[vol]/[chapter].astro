@@ -37,6 +37,7 @@ const entry = await getEntry('bab', chapter.id);
 if (!entry) throw new Error(`Bab tidak ditemukan: ${chapter.id}`);
 const { Content } = await render(entry);
 
+const wattpadUrl = SITE.wattpadChapters[`${chapter.volume.slug}/${chapter.slug}`];
 const num = (c: TocChapter) => (c.no != null ? ` ${c.no}` : '');
 const label = (c: TocChapter) => `${t(chapterLabelKey(c))}${num(c)}`;
 
@@ -150,6 +151,14 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
 
       <footer class="chapter-end">
         <div class="end-mark" aria-hidden="true"></div>
+
+        {
+          wattpadUrl && (
+            <a class="wattpad-link" href={wattpadUrl} target="_blank" rel="noopener noreferrer">
+              <span data-i18n="reader.wattpad">{t('reader.wattpad')}</span> <span aria-hidden="true">↗</span>
+            </a>
+          )
+        }
 
         <div class="chapter-nav-wrap" data-stage data-state="idle" data-end-nav-wrap>
           <nav class="chapter-nav" data-end-nav aria-label={t('reader.toc')} data-i18n-aria-label="reader.toc">

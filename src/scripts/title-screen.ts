@@ -148,6 +148,7 @@ export function initTitleScreen(stage: HTMLElement) {
         setTimeout(() => go(href), reduced() ? 0 : 750);
         return;
       }
+      if (action === 'wattpad') { playSound('select'); return; } // tautan luar: biarkan <a> membuka tab baru
       playSound('select');
       // Dunia, Tokoh, Penulis: loading dulu, lalu latar dijeda (musik tetap jalan)
       if (action !== 'pengaturan' && screen && document.documentElement.dataset.webgl) {
