@@ -1,7 +1,5 @@
 **A Tale for a pale princess and the bright prince.**
 
-**Phase 1 - A Prince’s Dilemma**
-
 *Pandanganku buram.*
 
 *Paru-paruku terbakar, dan kakiku terus berlari—entah sejak kapan, entah ke mana. Aku ingin berhenti. Aku tidak bisa.*

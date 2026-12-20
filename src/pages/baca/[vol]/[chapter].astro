@@ -133,6 +133,13 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
 
     <main class="reader-main">
       <article class="reader-article">
+        {
+          wattpadUrl && (
+            <a class="wattpad-link" href={wattpadUrl} target="_blank" rel="noopener noreferrer">
+              <span data-i18n="reader.wattpad">{t('reader.wattpad')}</span> <span aria-hidden="true">↗</span>
+            </a>
+          )
+        }
         <header class="chapter-head">
           <p class="chapter-kicker">
             <span data-i18n="read.volume">{t('read.volume')}</span> {chapter.volume.numeral} — {chapter.volume.title}
@@ -151,14 +158,6 @@ const prefs: { key: string; label: StringKey; options: Opt[] }[] = [
 
       <footer class="chapter-end">
         <div class="end-mark" aria-hidden="true"></div>
-
-        {
-          wattpadUrl && (
-            <a class="wattpad-link" href={wattpadUrl} target="_blank" rel="noopener noreferrer">
-              <span data-i18n="reader.wattpad">{t('reader.wattpad')}</span> <span aria-hidden="true">↗</span>
-            </a>
-          )
-        }
 
         <div class="chapter-nav-wrap" data-stage data-state="idle" data-end-nav-wrap>
           <nav class="chapter-nav" data-end-nav aria-label={t('reader.toc')} data-i18n-aria-label="reader.toc">
