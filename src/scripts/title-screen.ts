@@ -4,6 +4,7 @@ import { go, pageSignal } from './page';
 import { setBackgroundPaused } from './background';
 import { startLoader } from './loader';
 import { applyLang, tr } from './i18n';
+import { initWriterLink } from './writer-link';
 import type { StringKey } from '../i18n/strings';
 
 type State = 'splash' | 'menu' | 'leaving';
@@ -28,6 +29,7 @@ export function initTitleScreen(stage: HTMLElement) {
   }
 
   applyLang();
+  initWriterLink(signal); // pintu rahasia ke Ascendant Writer (hanya dev)
 
   const getState = () => stage.dataset.state as State;
   function setState(s: State) {

@@ -19,7 +19,7 @@ export async function getToc() {
     ...v,
     chapters: v.chapters.map<TocChapter>((c) => {
       const id = `${v.slug}/${c.slug}`;
-      return { ...c, id, volume: v, href: files.has(id) ? withBase(`/baca/${id}`) : undefined };
+      return { ...c, id, volume: v, href: files.has(id) && !c.draft ? withBase(`/baca/${id}`) : undefined };
     }),
   }));
   /** Semua bab yang sudah terbit, berurutan lintas volume (untuk tombol sebelumnya/berikutnya). */
