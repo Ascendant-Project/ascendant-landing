@@ -1,3 +1,7 @@
+> 13 Lucens (V) Tahun 4.885 S | 5.006 HEA  
+> Chandaka, Bumi Nusa  
+> Balairung Istana Chandaka
+
 Keheningan itu terasa lebih berat daripada musik mana pun.
 
 Di ujung balairung, Elvira sudah kembali ke tempatnya dan berdiri tegak di sisi singgasana. Rajendra bangkit dari duduknya dan mengangkat satu tangan, lalu memberi isyarat agar kedua anak itu maju ke hadapan singgasana.
@@ -40,7 +44,7 @@ Ia diam sejenak, seperti sedang mengingat.
 
 "Empat tahun lalu, di taman istana ini, putraku tersandung dan menangis. Seperti biasa." Tawa kecil kembali terdengar. "Ada seorang anak perempuan yang tertawa paling keras melihatnya. Lalu anak yang sama itu juga yang pertama berlari menghampiri dan mengulurkan tangan untuk membantunya berdiri."
 
-Renandra menoleh ke arah ayahnya, terkejut. Ayah melihatnya?
+Renandra menoleh ke arah ayahnya, terkejut. *Ayah melihatnya?*
 
 Di sebelahnya, Luxiv menunduk. Pipinya memerah. Renandra meliriknya dari sudut mata, dan untuk sesaat ia lupa bahwa wajahnya sendiri pun masih panas.
 
@@ -55,8 +59,6 @@ Ia terdiam sejenak. Lalu, lebih pelan, hampir seperti bicara pada dirinya sendir
 Hanya sedikit yang mendengarnya dengan jelas.
 
 Di sisi singgasana, Cassandra tetap tersenyum, tapi jemarinya merapikan lipatan gaunnya sekali, lalu sekali lagi. Di belakang Renandra, Amanda menunduk sedikit lebih dalam dari seharusnya.
-
-Renandra meliriknya dari sudut mata. Untuk sesaat, ia lupa bahwa wajahnya sendiri pun masih panas.
 
 "Banyak yang akan melihat ini sebagai persekutuan dua kerajaan," kata Rajendra. "Itu benar. Tapi malam ini, aku hanya ingin melihat dua anak yang berani memegang janji."
 
@@ -176,7 +178,7 @@ Di tengah lantai dansa, Luxiv berhenti. Kini semua mata tertuju pada mereka. Ia 
 
 "Gugup?" tanya Luxiv.
 
-"Se- sedikit." Renandra berpikir sebentar. "Banyak." Lalu terkekeh pelan.
+"Se-sedikit." Renandra berpikir sebentar. "Banyak." Lalu terkekeh pelan.
 
 Luxiv tertawa mendengarnya. "Tenang saja. Ikuti aku."
 
@@ -220,11 +222,11 @@ Renandra tidak sempat menjawab. Tepuk tangan pecah, mula-mula satu-satu, lalu be
 
 Mereka saling melepaskan diri, berdiri tegak, lalu membungkuk bersamaan ke arah para hadirin.
 
-Di singgasana, Rajendra tidak berdiri dan tidak bersorak. Ia hanya bertepuk tangan pelan, tiga kali, tapi sudut bibirnya terangkat lebih lama dari biasanya. Bagi yang mengenalnya, itu sudah lebih dari cukup.
+Di singgasana, Rajendra yang sudah kembali duduk tidak bersorak. Ia hanya bertepuk tangan pelan, tiga kali, tapi sudut bibirnya terangkat lebih lama dari biasanya. Bagi yang mengenalnya, itu sudah lebih dari cukup.
 
-Ratu Cassandra tetap duduk, satu tangan bertumpu di perutnya. Ia menatap kedua anak itu sebentar, mengangguk kecil, lalu kembali menyesap minumannya. Tidak dingin. Hanya Cassandra.
+Permaisuri Cassandra tetap duduk, satu tangan bertumpu di perutnya. Ia menatap kedua anak itu sebentar, mengangguk kecil, lalu kembali menyesap minumannya. Tidak dingin. Hanya Cassandra.
 
-Di sisi lain singgasana, Elvira bertepuk tangan dengan sikap sempurna, sebagaimana layaknya seseorang yang malam ini berdiri menggantikan Raja. Tapi Renandra sempat melihatnya mengusap sudut mata dengan ujung sarung tangan, cepat, sebelum siapa pun menyadarinya.
+Di sisi lain singgasana, Elvira bertepuk tangan dengan sikap sempurna, sebagaimana layaknya seseorang yang malam ini berdiri menggantikan Raja Chroma. Tapi Renandra sempat melihatnya mengusap sudut mata dengan ujung sarung tangan, cepat, sebelum siapa pun menyadarinya.
 
 Di barisan belakang, Aditya bersiul dengan dua jari sampai Banda menyikutnya. Lalu Banda sendiri yang berteriak paling keras, "Itu keponakanku!", dan beberapa bangsawan di dekatnya tertawa.
 
@@ -362,7 +364,7 @@ Ketiganya serempak mendongak.
 
 Dari tepi atap di atas balkon, sebuah kepala muncul terbalik. Rambutnya berantakan tertiup angin, dan seringainya selebar bulan. Aditya bergelantungan dengan kaki terkait di talang, seolah atap istana adalah tempat paling wajar untuk menghabiskan malam pertunangan sepupunya.
 
-Adit?!" Renandra hampir terjengkang ke belakang. "Sejak kapan kau di situ?!"
+"Adit?!" Renandra hampir terjengkang ke belakang. "Sejak kapan kau di situ?!"
 
 "Sejak *'Bulannya indah malam ini.'*" Aditya meniru suara Renandra, dibuat-buat serius dan rendah. Lalu suaranya melengking, menirukan Renandra yang panik: "*Itu saja! Untuk surat! Supaya dibalas!*"
 
@@ -396,11 +398,11 @@ Amanda menepuk kedua bahunya. "Kerja bagus."
 
 "Itu cuma perumpamaan."
 
-"Sayang sekali. Karena seminggu lagi kau memang akan berangkat ke sana. Untuk belajar." Matanya berbinar jahil. "Yang Mulia Raja belum memberitahumu?"
+"Sayang sekali. Karena seminggu lagi Tuan memang akan berangkat ke sana." Matanya berbinar jahil. "Yang Mulia Raja belum memberi tahu tanggalnya?"
 
 Renandra menatapnya. Lalu menatap pintu tempat Luxiv menghilang. Lalu kembali menatap Amanda.
 
-"…Dia tahu?"
+"…Dia tahu tanggalnya?"
 
 "Tentu saja dia tahu."
 

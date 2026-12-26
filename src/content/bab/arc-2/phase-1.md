@@ -1,4 +1,4 @@
-**A Tale for a pale princess and the bright prince.**
+> **A Tale for a pale princess and the bright prince.**
 
 *Pandanganku buram.*
 
@@ -118,7 +118,7 @@ Tangan Amanda berhenti di kerah baju Renandra. Sedikit terlalu lama.
 
 Ia kembali merapikan kerah itu, kali ini lebih lambat, seakan jemarinya butuh sesuatu untuk dikerjakan.
 
-"Se... Permaisuri Hysilens," Amanda meralat dirinya begitu cepat sampai Renandra tidak menyadarinya, "selalu bangun sebelum matahari terbit, Tuan tahu? Bukan karena harus. Beliau hanya tidak suka melewatkan saat langit berubah warna."
+"Se... Permaisuri Selenia," Amanda meralat dirinya begitu cepat sampai Renandra tidak menyadarinya, "selalu bangun sebelum matahari terbit, Tuan tahu? Bukan karena harus. Beliau hanya tidak suka melewatkan saat langit berubah warna."
 
 Renandra mengangkat wajah. "Benarkah?"
 
@@ -168,7 +168,7 @@ Pipi Renandra memanas. Ia buru-buru duduk dan menyendokkan bubur ke mulutnya, be
 
 Untuk beberapa saat, hanya denting sendok yang terdengar. Lalu Rajendra meletakkan garpunya.
 
-"Kedatangan keluarga Cygnus dari Chroma hari ini," katanya, "bukan sekadar kunjungan biasa."
+"Kedatangan rombongan keluarga Cygnus dari Chroma hari ini," katanya, "bukan sekadar kunjungan biasa."
 
 Suaranya tidak keras, tapi semua kepala di meja itu terangkat.
 
@@ -188,7 +188,7 @@ Di belakang Renandra, jemari Amanda yang terlipat rapi di depan roknya mengencan
 
 Renandra mengerutkan kening, berusaha mencerna setiap kata.
 
-"Hari ini Putri Luxiv datang bersama keluarganya. Mereka berharap kelak kamu dan dia dapat membangun ikatan yang memperkuat hubungan kedua kerajaan."
+"Hari ini Putri Luxiv datang bersama rombongannya. Mereka berharap kelak kamu dan dia dapat membangun ikatan yang memperkuat hubungan kedua kerajaan."
 
 "Bahasamu ketinggian, Rajendra," potong Banda. Ia menoleh ke Renandra. "Simpelnya, Ren, kamu akan ditunangkan dengan Luxiv." 
 

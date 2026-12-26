@@ -14,42 +14,42 @@
   {
     "slug": "arc-2",
     "numeral": "II",
-    "title": "a Tale for a pale prince and the bright princess",
+    "title": "A tale for the flower that only blooms once",
     "chapters": [
       {
         "slug": "phase-1",
         "no": 1,
-        "title": "A Prince’s Dilemma"
+        "title": "A prince’s dilemma"
       },
       {
         "slug": "phase-4",
         "no": 2,
-        "title": "To the Young Dawn"
+        "title": "To the young dawn"
       },
       {
         "slug": "phase-2",
         "no": 3,
-        "title": "Their Promise Before the Crown"
+        "title": "Their promise before the crown"
       },
       {
         "slug": "phase-3",
         "no": 4,
-        "title": "She's a damsel in courage"
+        "title": "Half-drawn curtains"
       },
       {
         "slug": "phase-5",
         "no": 5,
-        "title": ""
+        "title": "She's a damsel in determination"
       },
       {
         "slug": "phase-6",
         "no": 6,
-        "title": ""
+        "title": "What the flower left behind"
       },
       {
         "slug": "phase-7",
         "no": 7,
-        "title": ""
+        "title": "Tender strength"
       },
       {
         "slug": "phase-8",
@@ -110,6 +110,12 @@
         "slug": "phase-19",
         "no": 19,
         "title": "Pale Moon"
+      },
+      {
+        "slug": "phase-89",
+        "no": 20,
+        "title": "Mothers of two side of mirror",
+        "draft": true
       }
     ]
   },
@@ -151,12 +157,12 @@
       {
         "slug": "phase-26",
         "no": 26,
-        "title": "The Rise"
+        "title": "Song of the Broken Pines"
       },
       {
         "slug": "phase-27",
         "no": 27,
-        "title": "Despair"
+        "title": "Dispossession"
       }
     ]
   },

@@ -254,7 +254,7 @@ Tepuk tangan mereda. Rajendra melangkah maju.
 
 Elvira menunduk hormat.
 
-"Saya, Elvira Nox Swan, atas nama Raja kami, Yang Mulia Michaelangelo Chroma Cygnus, menyampaikan terima kasih yang sebesar-besarnya atas sambutan hangat ini, Yang Mulia Raja Rajendra." Ia melirik Luxiv sekilas, lalu kembali menatap sang raja. "Kedatangan kami bukan hanya untuk menjalin ikatan antarnegeri, tetapi juga antarhati. Semoga langkah ini menjadi awal dari perjalanan panjang yang penuh cahaya."
+"Saya, Elvira Nox Swan, atas nama Raja kami, Yang Mulia Irvyn Chroma Cygnus, yang berhalangan hadir karena urusan mendesak, menyampaikan terima kasih yang sebesar-besarnya atas sambutan hangat ini, Yang Mulia Raja Rajendra." Ia melirik Luxiv sekilas, lalu kembali menatap sang raja. "Kedatangan kami bukan hanya untuk menjalin ikatan antarnegeri, tetapi juga antarhati. Semoga langkah ini menjadi awal dari perjalanan panjang yang penuh cahaya."
 
 Rajendra membalas dengan anggukan, lalu memberi isyarat kepada para pelayan istana untuk memandu rombongan masuk.
 
@@ -332,7 +332,7 @@ Rajendra melangkah menuju singgasana dan duduk. Atas isyaratnya, musik kembali m
 
 Renandra baru saja duduk di meja panjang ketika kursi di sebelahnya bergeser.
 
-Aditya bangkit sambil membawa piringnya. "Paman Banda manggil aku," katanya keras-keras, padahal Banda jelas sedang asyik mengobrol di ujung lain ruangan. Lalu ia membungkuk sedikit ke arah Elvira. "Nyonya Elvira, katanya Anda ahli filsafat? Ayahku punya pertanyaan tentang... eh... filsafat."
+Aditya bangkit sambil membawa piringnya. "Ayah manggil aku," katanya keras-keras, padahal Banda jelas sedang asyik mengobrol di ujung lain ruangan. Lalu ia membungkuk sedikit ke arah Elvira. "Nyonya Elvira, katanya Anda ahli filsafat? Ayahku punya pertanyaan tentang... eh... filsafat."
 
 Elvira mengangkat alis, tapi membiarkan dirinya dibawa pergi.
 
